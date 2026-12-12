@@ -75,7 +75,7 @@ function finishEvent(e) {
 // PDF: đọc chữ kèm toạ độ và các đường kẻ ngang của bảng (pdf.js)
 // ---------------------------------------------------------------------------
 let pdfjsP = null;
-async function getPdfjs() {
+export async function getPdfjs() {
   if (!pdfjsP) {
     pdfjsP = import(PDFJS_URL).then((m) => {
       m.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
@@ -120,7 +120,7 @@ async function horizontalLines(pdfjs, page, H, W) {
   return merged;
 }
 
-async function readPdf(file) {
+export async function readPdf(file) {
   const pdfjs = await getPdfjs();
   const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
   const pages = [];
@@ -141,7 +141,7 @@ async function readPdf(file) {
 }
 
 // Gom các mảnh chữ cùng một dòng
-function toLines(items) {
+export function toLines(items) {
   const sorted = items.slice().sort((a, b) => a.y - b.y || a.x - b.x);
   const rows = [];
   for (const it of sorted) {

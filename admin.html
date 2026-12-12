@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#a3141c" />
 <meta name="robots" content="noindex" />
 <title>Nhập lịch công tác - Ban Tuyên giáo Tỉnh uỷ Cao Bằng</title>
-<link rel="stylesheet" href="app.css?v=2" />
-<link rel="stylesheet" href="admin.css?v=2" />
+<link rel="stylesheet" href="app.css?v=4" />
+<link rel="stylesheet" href="admin.css?v=4" />
 </head>
 <body>
   <header class="mast">
@@ -65,7 +65,9 @@
 
       <div class="actions">
         <button class="btn" id="copyPrevBtn">Sao chép từ tuần trước</button>
-        <button class="btn pri" id="importBtn">Nạp lịch từ file (PDF, Word)</button>
+        <button class="btn pri" id="inviteBtn">Thêm lịch từ giấy mời</button>
+        <button class="btn" id="addEvBtn">+ Thêm lịch</button>
+        <button class="btn" id="importBtn">Nạp lịch tuần từ file (PDF, Word)</button>
         <button class="btn danger" id="clearBtn">Xoá trắng tuần</button>
         <span class="sep"></span>
         <button class="btn ghost" data-panel="pPersons" data-need="manage">Danh mục lãnh đạo</button>
@@ -73,6 +75,7 @@
         <button class="btn ghost" data-panel="pAcc" data-need="admin">Tài khoản</button>
         <button class="btn ghost" data-panel="pStats" data-need="manage">Lượt xem</button>
         <input type="file" id="importFile" accept=".pdf,.docx" hidden />
+        <input type="file" id="inviteFile" accept=".pdf,.docx,.jpg,.jpeg,.png,.webp,image/*" hidden />
       </div>
 
       <!-- Danh mục -->
@@ -144,6 +147,31 @@
     </div>
   </dialog>
 
-  <script type="module" src="js/admin.js?v=3"></script>
+  <dialog id="evDlg">
+    <div class="dlg-h"><span id="evTitle">Thêm lịch</span> <button class="x" data-close aria-label="Đóng">×</button></div>
+    <div class="dlg-b">
+      <div id="evStatus"></div>
+      <div class="grid2">
+        <div class="fld"><label for="evDate">Ngày</label><input type="date" id="evDate" required /></div>
+        <div class="fld"><label for="evDate2">Đến ngày (nếu nhiều ngày)</label><input type="date" id="evDate2" /></div>
+        <div class="fld"><label for="evStart">Giờ bắt đầu</label><input type="time" id="evStart" /></div>
+        <div class="fld"><label for="evEnd">Giờ kết thúc</label><input type="time" id="evEnd" /></div>
+        <div class="fld full"><label for="evSession">Buổi</label><select id="evSession"><option value="sang">Sáng</option><option value="chieu">Chiều</option><option value="ca">Cả ngày (sáng và chiều)</option></select></div>
+        <div class="fld full"><label for="evContent">Nội dung</label><textarea id="evContent" rows="3" placeholder="VD: Dự Hội nghị ..."></textarea></div>
+        <div class="fld"><label for="evPlace">Địa điểm</label><input id="evPlace" /></div>
+        <div class="fld"><label for="evHost">Chủ trì</label><input id="evHost" /></div>
+      </div>
+      <div class="fld"><label>Lãnh đạo Ban tham dự</label><div id="evPeople" class="evpeople"></div></div>
+      <div class="fld hide" id="evGroupWrap"><label for="evGroupNames">Họ tên CBCC tham dự (cách nhau dấu phẩy, có thể để trống)</label><input id="evGroupNames" placeholder="VD: Nguyễn Văn A, Trần Thị B" /></div>
+      <div class="fld"><label>Nội dung sẽ ghi vào lịch</label><pre id="evPreview" class="evprev"></pre></div>
+      <details id="evRawWrap" class="hide"><summary>Xem chữ đọc được từ file</summary><pre id="evRaw" class="evraw"></pre></details>
+    </div>
+    <div class="dlg-f">
+      <button class="btn" data-close>Huỷ</button>
+      <button class="btn pri" id="evSave">Lưu vào lịch</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="js/admin.js?v=4"></script>
 </body>
 </html>

@@ -70,3 +70,13 @@ input:focus,textarea:focus,select:focus{outline:2px solid rgba(163,20,28,.25);bo
 .implist{margin:6px 0 6px;padding-left:20px}
 .implist li{margin:2px 0}
 #impDlg{max-width:min(620px,94vw)}
+
+#evDlg{max-width:min(680px,96vw)}
+#evDlg .dlg-b{max-height:72vh;overflow:auto}
+.evpeople{display:flex;flex-wrap:wrap;gap:6px}
+.evpeople label{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:6px 12px;cursor:pointer;font-weight:500;color:var(--ink);margin:0;font-size:14px}
+.evpeople label.on{background:var(--red-l);border-color:var(--red);color:var(--red-d)}
+.evpeople input{margin:0}
+.evprev{white-space:pre-wrap;font-family:inherit;font-size:14px;background:#fafafb;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:0}
+.evraw{white-space:pre-wrap;font-size:12px;max-height:220px;overflow:auto;background:#fafafb;padding:8px;border-radius:8px}
+.fld.warn input,.fld.warn textarea{border-color:#e6c65c;background:#fffbea}

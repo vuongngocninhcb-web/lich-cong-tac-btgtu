@@ -9,7 +9,8 @@ import {
   personLabel, personSub, mergeConfig, timeHM, toast, cellKey, fromDateStr,
 } from "./common.js";
 import { parseDocx } from "./import-docx.js";
-import { parseProgramFile, programToCells, normName, DEFAULT_TEXT, WEEKEND_TEXT } from "./import-program.js?v=3";
+import { parseProgramFile, programToCells, normName, DEFAULT_TEXT, WEEKEND_TEXT } from "./import-program.js?v=4";
+import { extractText, parseInvite, inviteText, fmtTime } from "./import-invite.js?v=4";
 
 const $ = (id) => document.getElementById(id);
 const st = {
@@ -457,6 +458,173 @@ async function importPersonColumns(f) {
   const w = res.warnings.concat(skipped ? [`Bỏ qua ${skipped} ô không thuộc phạm vi được nhập.`] : []);
   toast(`Đã điền dữ liệu ${n} ô (ngày × người) từ file. Kiểm tra lại rồi bấm Lưu.${w.length ? " " + w.join(" ") : ""}`, "ok", 7000);
 }
+
+// ===========================================================================
+// THÊM LỊCH TỪ GIẤY MỜI, CÔNG VĂN, KẾ HOẠCH (hoặc nhập tay)
+// ===========================================================================
+const ev = { manualSession: false };
+const hm = (t) => (t ? `${String(t.h).padStart(2, "0")}:${String(t.mi).padStart(2, "0")}` : "");
+const parseHm = (v) => (v ? { h: +v.split(":")[0], mi: +v.split(":")[1] } : null);
+function evGroup() { return st.config.persons.find((p) => p.kind === "group"); }
+function renderEvPeople(mentioned = new Set()) {
+  const list = editablePersons();
+  $("evPeople").innerHTML = list.length
+    ? list.map((p) => {
+        const on = mentioned.has(p.id) || (st.acc.role === "lanhdao" && list.length === 1);
+        return `<label class="${on ? "on" : ""}"><input type="checkbox" value="${p.id}" ${on ? "checked" : ""}/>${escapeHtml(personLabel(p))}</label>`;
+      }).join("")
+    : '<span class="muted">Tài khoản chưa được gắn với lãnh đạo nào.</span>';
+  syncGroupWrap();
+}
+function syncGroupWrap() {
+  const g = evGroup();
+  const on = g && [...$("evPeople").querySelectorAll("input:checked")].some((i) => i.value === g.id);
+  $("evGroupWrap").classList.toggle("hide", !on);
+}
+function evData() {
+  return {
+    date: $("evDate").value, date2: $("evDate2").value,
+    start: parseHm($("evStart").value), end: parseHm($("evEnd").value),
+    session: $("evSession").value,
+    title: $("evContent").value.trim().replace(/\s*\n\s*/g, " "),
+    location: $("evPlace").value.trim(), chuTri: $("evHost").value.trim(),
+    people: [...$("evPeople").querySelectorAll("input:checked")].map((i) => i.value),
+    groupNames: $("evGroupNames").value.trim(),
+  };
+}
+function evPreview() {
+  const d = evData();
+  $("evPreview").textContent = d.title || d.start ? inviteText({ ...d, members: "" }) : "(chưa có nội dung)";
+  ["evDate", "evStart", "evContent", "evPlace"].forEach((id) => $(id).closest(".fld").classList.toggle("warn", !$(id).value.trim()));
+}
+function autoSession() {
+  if (ev.manualSession) return;
+  const s = parseHm($("evStart").value), e = parseHm($("evEnd").value);
+  if (!s) return;
+  $("evSession").value = e && s.h < 12 && e.h >= 13 ? "ca" : s.h >= 12 ? "chieu" : "sang";
+}
+["evDate", "evDate2", "evContent", "evPlace", "evHost", "evGroupNames"].forEach((id) => $(id).addEventListener("input", evPreview));
+["evStart", "evEnd"].forEach((id) => $(id).addEventListener("input", () => { autoSession(); evPreview(); }));
+$("evSession").addEventListener("change", () => { ev.manualSession = true; });
+$("evPeople").addEventListener("change", (e) => { const l = e.target.closest("label"); if (l) l.classList.toggle("on", e.target.checked); syncGroupWrap(); });
+$("evDlg").addEventListener("click", (e) => { if (e.target.matches("[data-close]") || e.target === $("evDlg")) $("evDlg").close(); });
+
+function openEvent(info, raw, fileName) {
+  ev.manualSession = false;
+  $("evTitle").textContent = fileName ? "Thêm lịch từ văn bản" : "Thêm lịch";
+  $("evDate").value = info?.date || "";
+  $("evDate2").value = info?.endDate || "";
+  $("evStart").value = hm(info?.start);
+  $("evEnd").value = hm(info?.end);
+  $("evSession").value = info?.session || "sang";
+  $("evContent").value = info?.title || "";
+  $("evPlace").value = info?.location || "";
+  $("evHost").value = info?.chuTri || "";
+  $("evGroupNames").value = "";
+  // Đánh dấu sẵn lãnh đạo có tên trong văn bản
+  const mentioned = new Set();
+  if (raw) {
+    const norm = normName(raw);
+    st.config.persons.forEach((p) => { if (p.kind !== "group" && p.name && norm.includes(normName(p.name))) mentioned.add(p.id); });
+  }
+  renderEvPeople(mentioned);
+  if (fileName) {
+    const c = info.confidence;
+    const miss = [!c.date && "ngày", !c.time && "giờ", !c.title && "nội dung", !c.location && "địa điểm"].filter(Boolean);
+    $("evStatus").innerHTML = `<div class="banner ${miss.length ? "error" : "ok"}">Đã đọc "${escapeHtml(fileName)}"${info.docType ? ` (${escapeHtml(info.docType.toLowerCase())})` : ""}${info.issuer ? `, cơ quan ban hành: ${escapeHtml(info.issuer)}` : ""}${info.ocr ? "; chữ được nhận dạng từ ảnh, đề nghị đối chiếu kỹ" : ""}. ${miss.length ? "Chưa xác định được: " + miss.join(", ") + "; đề nghị nhập bổ sung." : "Đề nghị kiểm tra lại các thông tin dưới đây."}</div>`;
+    $("evRaw").textContent = raw;
+    $("evRawWrap").classList.remove("hide");
+  } else {
+    $("evStatus").innerHTML = "";
+    $("evRawWrap").classList.add("hide");
+    $("evDate").value = st.weekId === getWeekId(new Date()) ? todayStr() : weekInfo(st.weekId).startDate;
+  }
+  evPreview();
+  $("evDlg").showModal();
+}
+
+$("addEvBtn").onclick = () => {
+  if (dirtyCount()) return toast("Đề nghị Lưu hoặc Huỷ các thay đổi đang nhập trước khi thêm lịch.", "error", 5000);
+  openEvent(null, "", "");
+};
+$("inviteBtn").onclick = () => {
+  if (dirtyCount()) return toast("Đề nghị Lưu hoặc Huỷ các thay đổi đang nhập trước khi thêm lịch.", "error", 5000);
+  $("inviteFile").click();
+};
+$("inviteFile").onchange = async (e) => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (!f) return;
+  const btn = $("inviteBtn"), label = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Đang đọc văn bản…";
+  try {
+    const { lines, ocr } = await extractText(f, (m) => { btn.textContent = m; });
+    const info = parseInvite(lines, { year: weekInfo(st.weekId).year });
+    info.ocr = ocr;
+    openEvent(info, lines.join("\n"), f.name);
+  } catch (err) {
+    console.error(err);
+    toast("Không đọc được văn bản: " + err.message, "error", 7000);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = label;
+  }
+};
+
+$("evSave").onclick = async () => {
+  const d = evData();
+  if (!d.date) return toast("Chưa có ngày.", "error");
+  if (!d.title) return toast("Chưa có nội dung.", "error");
+  if (!d.people.length) return toast("Chưa chọn Lãnh đạo Ban tham dự.", "error");
+  if (d.date2 && d.date2 < d.date) return toast('"Đến ngày" phải sau ngày bắt đầu.', "error");
+  const dates = [];
+  for (let x = fromDateStr(d.date), last = fromDateStr(d.date2 || d.date); x <= last && dates.length < 31; x.setDate(x.getDate() + 1)) dates.push(new Date(x));
+  const sessions = d.session === "ca" ? ["sang", "chieu"] : [d.session];
+  const g = evGroup();
+  // Gom theo tuần
+  const byWeek = new Map();
+  dates.forEach((dt, di) => {
+    const wid = getWeekId(dt);
+    const ds = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+    sessions.forEach((s, si) => {
+      // Cả ngày: buổi chiều không ghi lại giờ bắt đầu buổi sáng
+      const showTime = !(d.session === "ca" && si === 1) && (di === 0 || dates.length === 1);
+      d.people.forEach((pid) => {
+        const text = inviteText({ start: showTime ? d.start : null, end: showTime ? d.end : null, title: d.title, chuTri: d.chuTri, location: d.location, members: g && pid === g.id && d.groupNames ? d.groupNames.split(/[,;]/).map((x) => x.trim()).filter(Boolean).map((x) => (/^(đồng chí|đ\/c)/i.test(x) ? x : "đồng chí " + x)).join(", ") : "" });
+        if (!byWeek.has(wid)) byWeek.set(wid, []);
+        byWeek.get(wid).push({ date: ds, session: s, personId: pid, text });
+      });
+    });
+  });
+  $("evSave").disabled = true;
+  try {
+    let n = 0;
+    for (const [wid, items] of byWeek) {
+      const existing = wid === st.weekId ? st.remote : await store.getWeekOnce(wid);
+      const changes = [];
+      items.forEach((it) => {
+        const k = cellKey(it.date, it.session, it.personId);
+        const cur = (existing[k]?.text || "").trim();
+        let next;
+        if (!cur || cur === DEFAULT_TEXT || cur === WEEKEND_TEXT) next = it.text;
+        else if (cur.includes(it.text.split("\n")[0])) return; // đã có
+        else next = cur + "\n" + it.text;
+        changes.push({ ...it, text: next, existed: !!existing[k] });
+      });
+      if (changes.length) { await store.saveWeek(wid, changes, {}, st.acc); n += changes.length; }
+    }
+    $("evDlg").close();
+    const firstWeek = getWeekId(dates[0]);
+    toast(n ? `Đã lưu vào lịch ${dates.length > 1 ? "từ " : ""}ngày ${d.date.split("-").reverse().join("/")}${dates.length > 1 ? " đến " + d.date2.split("-").reverse().join("/") : ""}.` : "Nội dung này đã có trong lịch.", "ok", 5000);
+    if (firstWeek !== st.weekId) goWeek(firstWeek, true);
+  } catch (err) {
+    console.error(err);
+    toast("Không lưu được: " + (err.code === "permission-denied" ? "tài khoản không có quyền với một số mục." : err.message), "error", 6000);
+  } finally {
+    $("evSave").disabled = false;
+  }
+};
 
 // ===========================================================================
 // BẢNG QUẢN LÝ
