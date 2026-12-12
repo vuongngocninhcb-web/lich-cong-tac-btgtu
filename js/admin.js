@@ -9,7 +9,7 @@ import {
   personLabel, personSub, mergeConfig, timeHM, toast, cellKey, fromDateStr,
 } from "./common.js";
 import { parseDocx } from "./import-docx.js";
-import { parseProgramFile, programToCells, normName, DEFAULT_TEXT } from "./import-program.js";
+import { parseProgramFile, programToCells, normName, DEFAULT_TEXT, WEEKEND_TEXT } from "./import-program.js?v=3";
 
 const $ = (id) => document.getElementById(id);
 const st = {
@@ -392,7 +392,7 @@ async function previewProgram(prog, fileName) {
   if (!(await gotoWeekOf(prog.monday))) return;
   pendingProg = prog;
   const wi = weekInfo(st.weekId);
-  const res = programToCells(prog, st.config.persons, wi.days, { weekend: false });
+  const res = programToCells(prog, st.config.persons, wi.days);
   const nEv = res.events;
   const leaders = st.config.persons.filter((p) => p.kind !== "group");
   const noName = leaders.filter((p) => !p.name).length;
@@ -404,10 +404,9 @@ async function previewProgram(prog, fileName) {
     <div class="muted">File: ${escapeHtml(fileName)}</div>
     <div><b>${escapeHtml(wi.rangeText)}</b>: đọc được ${prog.days.length} ngày, ${nEv} sự kiện.</div>
     <div><b>Xếp vào cột Lãnh đạo Ban</b> (theo họ tên trong danh mục):<ul class="implist">${rows}</ul>
-    Lãnh đạo Ban không có tên trong buổi nào từ Thứ Hai đến Thứ Sáu được ghi "<i>${DEFAULT_TEXT}</i>".</div>
+    Buổi nào Lãnh đạo Ban không có tên trong file: từ Thứ Hai đến Thứ Sáu ghi "<i>${DEFAULT_TEXT}</i>"; Thứ Bảy, Chủ Nhật ghi "<i>${WEEKEND_TEXT}</i>".</div>
     ${others.length ? `<div><b>Xếp vào nhóm CBCC</b> (${others.length} người không có trong danh mục lãnh đạo): ${others.map(escapeHtml).join(", ")}.</div>` : ""}
     ${noName ? `<div class="banner error">Có ${noName} lãnh đạo chưa nhập họ tên trong "Danh mục lãnh đạo" nên chưa khớp được sự kiện. Đề nghị nhập họ tên trước khi nạp.</div>` : ""}
-    <div class="opt"><input type="checkbox" id="impWeekend" /><label for="impWeekend">Ghi "${DEFAULT_TEXT}" cả Thứ Bảy, Chủ Nhật khi không có lịch</label></div>
     <div class="muted">Toàn bộ lịch tuần này của các cột được phép nhập sẽ được thay bằng nội dung trong file.</div>`;
   $("impDlg").showModal();
 }
@@ -415,7 +414,7 @@ function applyProgram(save) {
   const prog = pendingProg;
   if (!prog) return;
   const wi = weekInfo(st.weekId);
-  const res = programToCells(prog, st.config.persons, wi.days, { weekend: $("impWeekend").checked });
+  const res = programToCells(prog, st.config.persons, wi.days);
   let n = 0;
   editablePersons().forEach((p) => wi.days.forEach((d) => SESSIONS.forEach((s) => {
     const k = cellKey(d.date, s.key, p.id);

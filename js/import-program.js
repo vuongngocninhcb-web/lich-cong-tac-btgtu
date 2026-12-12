@@ -7,7 +7,8 @@
 //     • Chủ trì: ...   • Địa điểm: ...   • Thành phần nội bộ: Đồng chí A, đồng chí B
 // Sự kiện được xếp vào cột của từng Lãnh đạo Ban theo họ tên trong danh mục;
 // người không có trong danh mục được xếp vào nhóm CBCC. Lãnh đạo Ban không có
-// sự kiện trong buổi nào (từ Thứ Hai đến Thứ Sáu) được ghi "Làm việc tại cơ quan".
+// sự kiện trong buổi nào được ghi "Làm việc tại cơ quan" (Thứ Hai đến Thứ Sáu)
+// hoặc "Nghỉ" (Thứ Bảy, Chủ Nhật).
 // ============================================================================
 import { loadScript, fromDateStr, toDateStr, getMonday, pad2 } from "./common.js";
 
@@ -15,6 +16,7 @@ const PDFJS_URL = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min
 const PDFJS_WORKER = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
 const JSZIP_URL = "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js";
 export const DEFAULT_TEXT = "Làm việc tại cơ quan";
+export const WEEKEND_TEXT = "Nghỉ";
 
 const NFC = (s) => String(s || "").normalize("NFC");
 const TIME_RE = /^\s*(\d{1,2}\s*[hg:]\s*\d{0,2}|cả ngày|cả buổi)/i;
@@ -322,7 +324,6 @@ function eventText(e, extraMembers) {
 /**
  * program: kết quả parseProgramPdf/parseProgramDocx
  * persons: danh mục; weekDays: weekInfo(...).days
- * opts.weekend: điền "Làm việc tại cơ quan" cả Thứ Bảy, Chủ Nhật
  * Trả về { cells: {date_session_pid: text}, matched: Map pid->số sự kiện, others: Set tên, events }
  */
 export function programToCells(program, persons, weekDays, opts = {}) {
@@ -358,11 +359,11 @@ export function programToCells(program, persons, weekDays, opts = {}) {
     }
   }
   // Lãnh đạo không có tên trong buổi nào: làm việc tại cơ quan
+  // Thứ Bảy, Chủ Nhật không có lịch: Nghỉ
   weekDays.forEach((wd, i) => {
-    if (i >= 5 && !opts.weekend) return;
     leaders.forEach((p) => ["sang", "chieu"].forEach((s) => {
       const k = `${wd.date}_${s}_${p.id}`;
-      if (!cells[k]) cells[k] = DEFAULT_TEXT;
+      if (!cells[k]) cells[k] = i >= 5 ? WEEKEND_TEXT : DEFAULT_TEXT;
     }));
   });
   return { cells, matched, others, events, leaders, group };
