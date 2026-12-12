@@ -2,7 +2,7 @@
 // common.js — Hàm dùng chung: ngày, tuần (ISO 8601, tuần bắt đầu Thứ Hai),
 // định dạng nội dung, danh mục.
 // ============================================================================
-import { DEFAULT_CONFIG } from "./config.js?v=6";
+import { DEFAULT_CONFIG } from "./config.js?v=7";
 
 export const WEEKDAYS = ["Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ Nhật"];
 export const SESSIONS = [
@@ -170,4 +170,31 @@ export function toast(msg, type = "info", ms = 3200) {
 }
 export function timeHM(d) {
   return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+}
+
+// Nội dung mặc định khi Lãnh đạo Ban không có lịch (chỉ hiện ở "bản đầy đủ")
+export const DEFAULT_TEXT = "Làm việc tại cơ quan";
+export const WEEKEND_TEXT = "Nghỉ";
+export const isFiller = (t) => {
+  const x = String(t || "").trim().replace(/\.$/, "");
+  return x === DEFAULT_TEXT || x === WEEKEND_TEXT;
+};
+/**
+ * Trả về nội dung các ô để hiển thị, xuất file.
+ * full = false: bỏ các ô chỉ ghi "Làm việc tại cơ quan"/"Nghỉ" (để trống).
+ * full = true : ô trống của Lãnh đạo Ban ghi "Làm việc tại cơ quan" (Thứ Hai - Thứ Sáu), "Nghỉ" (Thứ Bảy, Chủ Nhật).
+ */
+export function effectiveCells(cells, persons, days, full) {
+  const out = {};
+  Object.entries(cells || {}).forEach(([k, v]) => { if (!isFiller(v.text)) out[k] = v; });
+  if (full) {
+    days.forEach((d, i) => persons.forEach((p) => {
+      if (p.kind === "group") return;
+      SESSIONS.forEach((s) => {
+        const k = `${d.date}_${s.key}_${p.id}`;
+        if (!out[k]) out[k] = { text: i >= 5 ? WEEKEND_TEXT : DEFAULT_TEXT, filler: true };
+      });
+    }));
+  }
+  return out;
 }

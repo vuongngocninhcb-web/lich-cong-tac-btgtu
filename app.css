@@ -166,3 +166,8 @@ footer{text-align:center;color:var(--mute);font-size:12.5px;padding:10px 12px 30
   body>*:not(#printArea){display:none!important}
   #printArea{display:block}
 }
+
+.chk{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fff;cursor:pointer;min-height:36px;white-space:nowrap;font-size:14px}
+.chk input{margin:0;width:16px;height:16px;accent-color:var(--red)}
+.chk:has(input:checked){background:var(--red-l);border-color:var(--red);color:var(--red-d)}
+.sess.fill .sv,td.fill{color:var(--ink2);font-style:italic}

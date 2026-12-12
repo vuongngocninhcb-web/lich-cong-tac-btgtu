@@ -2,15 +2,15 @@
 // admin.js — Trang nhập lịch công tác (đăng nhập, phân quyền)
 // Vai trò: admin (Quản trị), vanphong (Lãnh đạo Văn phòng), lanhdao (Lãnh đạo Ban)
 // ============================================================================
-import { IS_DEMO } from "./config.js?v=6";
-import { store } from "./store.js?v=6";
+import { IS_DEMO } from "./config.js?v=7";
+import { store } from "./store.js?v=7";
 import {
   SESSIONS, ROLES, weekInfo, getWeekId, shiftWeek, weeksOfYear, todayStr, escapeHtml,
   personLabel, personSub, mergeConfig, timeHM, toast, cellKey, fromDateStr,
-} from "./common.js?v=6";
-import { parseDocx } from "./import-docx.js?v=6";
-import { parseProgramFile, programToCells, normName, DEFAULT_TEXT, WEEKEND_TEXT } from "./import-program.js?v=6";
-import { extractText, parseInvite, inviteText, fmtTime } from "./import-invite.js?v=6";
+} from "./common.js?v=7";
+import { parseDocx } from "./import-docx.js?v=7";
+import { parseProgramFile, programToCells, normName, DEFAULT_TEXT, WEEKEND_TEXT } from "./import-program.js?v=7";
+import { extractText, parseInvite, inviteText, fmtTime } from "./import-invite.js?v=7";
 
 const $ = (id) => document.getElementById(id);
 const st = {
@@ -407,7 +407,7 @@ async function previewProgram(prog, fileName) {
     <div class="muted">File: ${escapeHtml(fileName)}</div>
     <div><b>${escapeHtml(wi.rangeText)}</b>: đọc được ${prog.days.length} ngày, ${nEv} sự kiện.</div>
     <div><b>Xếp vào cột Lãnh đạo Ban</b> (theo họ tên trong danh mục):<ul class="implist">${rows}</ul>
-    Buổi nào Lãnh đạo Ban không có tên trong file: từ Thứ Hai đến Thứ Sáu ghi "<i>${DEFAULT_TEXT}</i>"; Thứ Bảy, Chủ Nhật ghi "<i>${WEEKEND_TEXT}</i>".</div>
+    Buổi nào Lãnh đạo Ban không có tên trong file được để trống; khi xem hoặc xuất "bản đầy đủ" sẽ ghi "<i>${DEFAULT_TEXT}</i>" (Thứ Hai đến Thứ Sáu), "<i>${WEEKEND_TEXT}</i>" (Thứ Bảy, Chủ Nhật).</div>
     ${others.length ? `<div><b>Xếp vào nhóm CBCC</b> (${others.length} người không có trong danh mục lãnh đạo): ${others.map(escapeHtml).join(", ")}.</div>` : ""}
     ${noName ? `<div class="banner error">Có ${noName} lãnh đạo chưa nhập họ tên trong "Danh mục lãnh đạo" nên chưa khớp được sự kiện. Đề nghị nhập họ tên trước khi nạp.</div>` : ""}
     <div class="muted">Toàn bộ lịch tuần này của các cột được phép nhập sẽ được thay bằng nội dung trong file.</div>`;

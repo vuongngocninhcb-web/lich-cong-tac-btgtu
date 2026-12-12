@@ -1,13 +1,13 @@
 // ============================================================================
 // view.js — Trang xem lịch công tác (công khai)
 // ============================================================================
-import { IS_DEMO } from "./config.js?v=6";
-import { store } from "./store.js?v=6";
+import { IS_DEMO } from "./config.js?v=7";
+import { store } from "./store.js?v=7";
 import {
   SESSIONS, weekInfo, getWeekId, shiftWeek, weeksOfYear, todayStr, escapeHtml,
-  sessionHtml, personLabel, personSub, mergeConfig, timeHM, toast,
-} from "./common.js?v=6";
-import { buildModel, exportPdf, exportDocx, printDoc } from "./export.js?v=6";
+  sessionHtml, personLabel, personSub, mergeConfig, timeHM, toast, effectiveCells,
+} from "./common.js?v=7";
+import { buildModel, exportPdf, exportDocx, printDoc } from "./export.js?v=7";
 
 const $ = (id) => document.getElementById(id);
 const isMobile = () => window.matchMedia("(max-width:760px)").matches;
@@ -17,6 +17,7 @@ const st = {
   person: "all",
   view: localStorage.getItem("lctView") || (isMobile() ? "cards" : "table"),
   config: mergeConfig(null),
+  full: false,
   data: null,
   prevCells: null,
   yearIndex: new Map(),
@@ -105,13 +106,22 @@ $("viewSeg").addEventListener("click", (e) => {
   render();
 });
 
+// ---- Bản đầy đủ (buổi không có lịch ghi "Làm việc tại cơ quan", "Nghỉ") ----
+$("fullChk").addEventListener("change", (e) => {
+  st.full = e.target.checked;
+  render();
+});
+
 // ---- Vẽ nội dung ----
-const txt = (date, s, pid) => st.data?.cells[`${date}_${s}_${pid}`]?.text || "";
-function sessBlock(label, cls, text) {
-  return `<div class="sess"><span class="sl ${cls}">${label}</span><div class="sv">${text ? sessionHtml(text) : '<span class="empty">—</span>'}</div></div>`;
+let eff = {};
+const txt = (date, s, pid) => eff[`${date}_${s}_${pid}`]?.text || "";
+const isFill = (date, s, pid) => !!eff[`${date}_${s}_${pid}`]?.filler;
+function sessBlock(label, cls, text, fill) {
+  if (!text) return "";
+  return `<div class="sess${fill ? " fill" : ""}"><span class="sl ${cls}">${label}</span><div class="sv">${sessionHtml(text)}</div></div>`;
 }
 function personCell(date, pid) {
-  return sessBlock("Sáng", "", txt(date, "sang", pid)) + sessBlock("Chiều", "c", txt(date, "chieu", pid));
+  return sessBlock("Sáng", "", txt(date, "sang", pid), isFill(date, "sang", pid)) + sessBlock("Chiều", "c", txt(date, "chieu", pid), isFill(date, "chieu", pid));
 }
 
 function render() {
@@ -120,6 +130,7 @@ function render() {
   const today = todayStr();
   const persons = st.person === "all" ? st.config.persons : st.config.persons.filter((p) => p.id === st.person);
   const single = persons.length === 1 && st.person !== "all";
+  eff = effectiveCells(st.data.cells, st.config.persons, wi.days, st.full);
   let html = "";
 
   if (single) {
@@ -134,7 +145,7 @@ function render() {
       html += wi.days
         .map((d) => `<tr class="${d.date === today ? "today" : ""}"><td class="dc">${d.label}<span class="d">${d.dmy}</span></td>${SESSIONS.map((s) => {
           const t = txt(d.date, s.key, p.id);
-          return `<td data-ck="${d.date}|${p.id}">${t ? sessionHtml(t) : '<span class="empty">—</span>'}</td>`;
+          return `<td data-ck="${d.date}|${p.id}" class="${isFill(d.date, s.key, p.id) ? "fill" : ""}">${t ? sessionHtml(t) : ""}</td>`;
         }).join("")}</tr>`)
         .join("");
       html += `</tbody></table></div>`;
@@ -158,10 +169,11 @@ function render() {
         const head = `<div class="dhead"><span>${d.label}${isToday ? '<span class="badge">Hôm nay</span>' : ""}</span><span class="d">${d.dmy}</span></div>`;
         if (!has) return `<div class="dcard empty-day ${isToday ? "today" : ""}" id="card-${d.date}">${head.replace('class="d">', 'class="d">Chưa có lịch · ')}</div>`;
         const rows = persons
+          .filter((p) => txt(d.date, "sang", p.id) || txt(d.date, "chieu", p.id))
           .map((p) => {
             const s = txt(d.date, "sang", p.id), c = txt(d.date, "chieu", p.id);
             const name = single ? "" : `<div class="pn">${escapeHtml(personLabel(p))}</div>${personSub(p) ? `<div class="pt">${escapeHtml(personSub(p))}</div>` : ""}`;
-            const body = !s && !c ? '<div class="empty">Chưa có lịch</div>' : sessBlock("Sáng", "", s) + sessBlock("Chiều", "c", c);
+            const body = sessBlock("Sáng", "", s, isFill(d.date, "sang", p.id)) + sessBlock("Chiều", "c", c, isFill(d.date, "chieu", p.id));
             return `<div class="prow" data-ck="${d.date}|${p.id}">${name}${body}</div>`;
           })
           .join("");
@@ -255,7 +267,9 @@ $("yearSel").onchange = (e) => {
 const dlg = $("exportDlg");
 function currentModel() {
   const persons = st.person === "all" ? st.config.persons : st.config.persons.filter((p) => p.id === st.person);
-  return buildModel({ config: st.config, wi: weekInfo(st.weekId), cells: st.data?.cells || {}, persons, meta: st.data?.meta });
+  const wi = weekInfo(st.weekId);
+  const cells = effectiveCells(st.data?.cells || {}, st.config.persons, wi.days, $("optFull").checked);
+  return buildModel({ config: st.config, wi, cells, persons, meta: st.data?.meta });
 }
 function exportOpts() {
   return { orientation: document.querySelector('input[name="orient"]:checked').value, formal: $("optFormal").checked };
@@ -264,6 +278,7 @@ $("exportBtn").onclick = () => {
   if (!st.data) return toast("Lịch đang tải, đề nghị chờ trong giây lát.");
   const orient = localStorage.getItem("lctOrient") || st.config.doc.orientation || "portrait";
   (orient === "landscape" ? $("oL") : $("oP")).checked = true;
+  $("optFull").checked = st.full;
   const p = st.config.persons.find((x) => x.id === st.person);
   $("exportScope").textContent = `Phạm vi: ${weekInfo(st.weekId).rangeText}; ${p ? personLabel(p) : "tất cả Lãnh đạo Ban và CBCC"}.`;
   dlg.showModal();
