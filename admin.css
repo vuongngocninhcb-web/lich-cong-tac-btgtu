@@ -66,3 +66,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid rgba(163,20,28,.25);bo
   .actions .btn{flex:1 1 auto}
   .actions .sep{display:none}
 }
+
+.implist{margin:6px 0 6px;padding-left:20px}
+.implist li{margin:2px 0}
+#impDlg{max-width:min(620px,94vw)}

@@ -71,6 +71,8 @@ select{border:1px solid var(--line);border-radius:8px;padding:7px 8px;background
 @keyframes sp{to{transform:rotate(360deg)}}
 .muted{color:var(--mute)}
 .ln+.ln{margin-top:3px}
+.ln.sub{font-size:.88em;color:var(--ink2);margin-top:1px}
+.ln.sub+.ln:not(.sub){margin-top:7px}
 
 /* Dạng bảng */
 .tbl-wrap{overflow:auto;border:1px solid var(--line);border-radius:var(--r);background:#fff;max-height:calc(100vh - 150px)}

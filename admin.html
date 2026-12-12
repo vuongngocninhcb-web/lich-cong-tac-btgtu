@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#a3141c" />
 <meta name="robots" content="noindex" />
 <title>Nhập lịch công tác - Ban Tuyên giáo Tỉnh uỷ Cao Bằng</title>
-<link rel="stylesheet" href="app.css?v=1" />
-<link rel="stylesheet" href="admin.css?v=1" />
+<link rel="stylesheet" href="app.css?v=2" />
+<link rel="stylesheet" href="admin.css?v=2" />
 </head>
 <body>
   <header class="mast">
@@ -65,14 +65,14 @@
 
       <div class="actions">
         <button class="btn" id="copyPrevBtn">Sao chép từ tuần trước</button>
-        <button class="btn" id="importBtn">Nhập từ file Word</button>
+        <button class="btn pri" id="importBtn">Nạp lịch từ file (PDF, Word)</button>
         <button class="btn danger" id="clearBtn">Xoá trắng tuần</button>
         <span class="sep"></span>
         <button class="btn ghost" data-panel="pPersons" data-need="manage">Danh mục lãnh đạo</button>
         <button class="btn ghost" data-panel="pDoc" data-need="manage">Thông tin văn bản xuất</button>
         <button class="btn ghost" data-panel="pAcc" data-need="admin">Tài khoản</button>
         <button class="btn ghost" data-panel="pStats" data-need="manage">Lượt xem</button>
-        <input type="file" id="importFile" accept=".docx" hidden />
+        <input type="file" id="importFile" accept=".pdf,.docx" hidden />
       </div>
 
       <!-- Danh mục -->
@@ -134,6 +134,16 @@
     </div>
   </section>
 
-  <script type="module" src="js/admin.js?v=1"></script>
+  <dialog id="impDlg">
+    <div class="dlg-h">Nạp lịch từ Chương trình công tác cơ quan <button class="x" data-close aria-label="Đóng">×</button></div>
+    <div class="dlg-b" id="impBody"></div>
+    <div class="dlg-f">
+      <button class="btn" data-close>Huỷ</button>
+      <button class="btn" id="impFill">Điền để xem lại</button>
+      <button class="btn pri" id="impSave">Điền và lưu ngay</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="js/admin.js?v=2"></script>
 </body>
 </html>

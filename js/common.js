@@ -116,7 +116,7 @@ export function splitLines(text) {
 }
 export function sessionHtml(text) {
   return splitLines(text)
-    .map((l) => `<div class="ln">${l.label ? `<b>${l.label}</b> ` : ""}${escapeHtml(l.text)}</div>`)
+    .map((l) => `<div class="ln${!l.label && /^(Chủ trì|Địa điểm|Thành phần)\s*:/.test(l.text) ? " sub" : ""}">${l.label ? `<b>${l.label}</b> ` : ""}${escapeHtml(l.text)}</div>`)
     .join("");
 }
 

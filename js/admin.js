@@ -9,6 +9,7 @@ import {
   personLabel, personSub, mergeConfig, timeHM, toast, cellKey, fromDateStr,
 } from "./common.js";
 import { parseDocx } from "./import-docx.js";
+import { parseProgramFile, programToCells, normName, DEFAULT_TEXT } from "./import-program.js";
 
 const $ = (id) => document.getElementById(id);
 const st = {
@@ -349,48 +350,114 @@ $("clearBtn").onclick = () => {
   updateSaveBar();
 };
 
-// Nhập từ file Word
+// Nạp lịch từ file: Chương trình công tác cơ quan (PDF, Word) hoặc bảng theo cột lãnh đạo (Word)
 $("importBtn").onclick = () => $("importFile").click();
+async function waitLoaded() {
+  await new Promise((r) => { const t = setInterval(() => { if (st.loaded) { clearInterval(t); r(); } }, 100); });
+}
+async function gotoWeekOf(monday) {
+  const wid = getWeekId(fromDateStr(monday));
+  if (wid === st.weekId) return true;
+  if (!confirmDiscard()) return false;
+  goWeek(wid, true);
+  await waitLoaded();
+  return true;
+}
 $("importFile").onchange = async (e) => {
   const f = e.target.files[0];
   e.target.value = "";
   if (!f) return;
+  const btn = $("importBtn"), label = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Đang đọc file…";
   try {
-    const res = await parseDocx(f);
-    if (res.monday) {
-      const wid = getWeekId(fromDateStr(res.monday));
-      if (wid !== st.weekId) {
-        if (!confirmDiscard()) return;
-        goWeek(wid, true);
-        await new Promise((r) => { const t = setInterval(() => { if (st.loaded) { clearInterval(t); r(); } }, 100); });
-      }
-    }
-    // Ghép cột trong file với danh mục: theo họ tên nếu khớp, nếu không theo thứ tự
-    const norm = (s) => String(s || "").toLowerCase().normalize("NFC").replace(/đ\/c|đồng chí|\s+/g, " ").trim();
-    const map = res.header.map((h, j) => {
-      const hit = st.config.persons.find((p) => p.name && norm(h).includes(norm(p.name).replace(/^ /, "")));
-      return hit || st.config.persons[j] || null;
+    const prog = await parseProgramFile(f).catch((err) => {
+      if (f.name.toLowerCase().endsWith(".pdf")) throw err;
+      return null;
     });
-    const wi = weekInfo(st.weekId);
-    let n = 0, skipped = 0;
-    res.days.forEach((d) => d.cols.forEach((c, j) => {
-      const p = map[j] || st.config.persons[j];
-      if (!p) return;
-      if (!canEdit(p.id)) { skipped++; return; }
-      if (st.person !== "all" && p.id !== st.person) { skipped++; return; }
-      const date = wi.days[d.index].date;
-      setDraft(cellKey(date, "sang", p.id), c.sang || "");
-      setDraft(cellKey(date, "chieu", p.id), c.chieu || "");
-      n++;
-    }));
-    renderEditor();
-    const w = res.warnings.concat(skipped ? [`Bỏ qua ${skipped} ô không thuộc phạm vi được nhập.`] : []);
-    toast(`Đã điền dữ liệu ${n} ô (ngày × người) từ file. Kiểm tra lại rồi bấm Lưu.${w.length ? " " + w.join(" ") : ""}`, "ok", 7000);
+    if (prog) return await previewProgram(prog, f.name);
+    await importPersonColumns(f);
   } catch (err) {
     console.error(err);
-    toast("Không đọc được file: " + err.message, "error", 6000);
+    toast("Không đọc được file: " + err.message, "error", 7000);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = label;
   }
 };
+
+// ---- Dạng "Chương trình công tác cơ quan" (THỜI GIAN | BUỔI SÁNG | BUỔI CHIỀU) ----
+let pendingProg = null;
+async function previewProgram(prog, fileName) {
+  if (!(await gotoWeekOf(prog.monday))) return;
+  pendingProg = prog;
+  const wi = weekInfo(st.weekId);
+  const res = programToCells(prog, st.config.persons, wi.days, { weekend: false });
+  const nEv = res.events;
+  const leaders = st.config.persons.filter((p) => p.kind !== "group");
+  const noName = leaders.filter((p) => !p.name).length;
+  const rows = leaders
+    .map((p) => `<li>${escapeHtml(personLabel(p))}${p.name ? "" : " <span class=\"muted\">(chưa có họ tên trong danh mục)</span>"}: <b>${res.matched.get(p.id) || 0}</b> sự kiện${canEdit(p.id) ? "" : ' <span class="muted">(không thuộc quyền nhập của tài khoản)</span>'}</li>`)
+    .join("");
+  const others = [...res.others];
+  $("impBody").innerHTML = `
+    <div class="muted">File: ${escapeHtml(fileName)}</div>
+    <div><b>${escapeHtml(wi.rangeText)}</b>: đọc được ${prog.days.length} ngày, ${nEv} sự kiện.</div>
+    <div><b>Xếp vào cột Lãnh đạo Ban</b> (theo họ tên trong danh mục):<ul class="implist">${rows}</ul>
+    Lãnh đạo Ban không có tên trong buổi nào từ Thứ Hai đến Thứ Sáu được ghi "<i>${DEFAULT_TEXT}</i>".</div>
+    ${others.length ? `<div><b>Xếp vào nhóm CBCC</b> (${others.length} người không có trong danh mục lãnh đạo): ${others.map(escapeHtml).join(", ")}.</div>` : ""}
+    ${noName ? `<div class="banner error">Có ${noName} lãnh đạo chưa nhập họ tên trong "Danh mục lãnh đạo" nên chưa khớp được sự kiện. Đề nghị nhập họ tên trước khi nạp.</div>` : ""}
+    <div class="opt"><input type="checkbox" id="impWeekend" /><label for="impWeekend">Ghi "${DEFAULT_TEXT}" cả Thứ Bảy, Chủ Nhật khi không có lịch</label></div>
+    <div class="muted">Toàn bộ lịch tuần này của các cột được phép nhập sẽ được thay bằng nội dung trong file.</div>`;
+  $("impDlg").showModal();
+}
+function applyProgram(save) {
+  const prog = pendingProg;
+  if (!prog) return;
+  const wi = weekInfo(st.weekId);
+  const res = programToCells(prog, st.config.persons, wi.days, { weekend: $("impWeekend").checked });
+  let n = 0;
+  editablePersons().forEach((p) => wi.days.forEach((d) => SESSIONS.forEach((s) => {
+    const k = cellKey(d.date, s.key, p.id);
+    setDraft(k, res.cells[k] || "");
+    n++;
+  })));
+  $("impDlg").close();
+  pendingProg = null;
+  st.person = "all";
+  renderChips();
+  renderEditor();
+  if (save) $("saveBtn").click();
+  else toast("Đã điền lịch từ file. Kiểm tra lại rồi bấm Lưu lịch tuần.", "ok", 6000);
+}
+$("impFill").onclick = () => applyProgram(false);
+$("impSave").onclick = () => applyProgram(true);
+$("impDlg").addEventListener("click", (e) => { if (e.target.matches("[data-close]") || e.target === $("impDlg")) { $("impDlg").close(); pendingProg = null; } });
+
+// ---- Dạng bảng theo cột lãnh đạo (Thời gian | Lãnh đạo 1 | Lãnh đạo 2 | ...) ----
+async function importPersonColumns(f) {
+  const res = await parseDocx(f);
+  if (res.monday && !(await gotoWeekOf(res.monday))) return;
+  const norm = (s) => normName(s);
+  const map = res.header.map((h, j) => {
+    const hit = st.config.persons.find((p) => p.name && norm(h).includes(norm(p.name)));
+    return hit || st.config.persons[j] || null;
+  });
+  const wi = weekInfo(st.weekId);
+  let n = 0, skipped = 0;
+  res.days.forEach((d) => d.cols.forEach((c, j) => {
+    const p = map[j];
+    if (!p) return;
+    if (!canEdit(p.id) || (st.person !== "all" && p.id !== st.person)) { skipped++; return; }
+    const date = wi.days[d.index].date;
+    setDraft(cellKey(date, "sang", p.id), c.sang || "");
+    setDraft(cellKey(date, "chieu", p.id), c.chieu || "");
+    n++;
+  }));
+  renderEditor();
+  const w = res.warnings.concat(skipped ? [`Bỏ qua ${skipped} ô không thuộc phạm vi được nhập.`] : []);
+  toast(`Đã điền dữ liệu ${n} ô (ngày × người) từ file. Kiểm tra lại rồi bấm Lưu.${w.length ? " " + w.join(" ") : ""}`, "ok", 7000);
+}
 
 // ===========================================================================
 // BẢNG QUẢN LÝ
