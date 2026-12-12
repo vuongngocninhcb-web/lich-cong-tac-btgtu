@@ -2,7 +2,7 @@
 // common.js — Hàm dùng chung: ngày, tuần (ISO 8601, tuần bắt đầu Thứ Hai),
 // định dạng nội dung, danh mục.
 // ============================================================================
-import { DEFAULT_CONFIG } from "./config.js?v=7";
+import { DEFAULT_CONFIG } from "./config.js?v=8";
 
 export const WEEKDAYS = ["Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ Nhật"];
 export const SESSIONS = [
@@ -184,9 +184,17 @@ export const isFiller = (t) => {
  * full = false: bỏ các ô chỉ ghi "Làm việc tại cơ quan"/"Nghỉ" (để trống).
  * full = true : ô trống của Lãnh đạo Ban ghi "Làm việc tại cơ quan" (Thứ Hai - Thứ Sáu), "Nghỉ" (Thứ Bảy, Chủ Nhật).
  */
+// Bỏ phần "Chủ trì: ..." trong nội dung đã lưu (chỉ hiển thị thời gian, nội dung, địa điểm)
+export function stripChuTri(text) {
+  return String(text || "")
+    .split("\n")
+    .map((l) => l.replace(/(^|\.\s+)Chủ trì\s*:\s*[^.\n]*\.?\s*/i, "$1").trim())
+    .filter(Boolean)
+    .join("\n");
+}
 export function effectiveCells(cells, persons, days, full) {
   const out = {};
-  Object.entries(cells || {}).forEach(([k, v]) => { if (!isFiller(v.text)) out[k] = v; });
+  Object.entries(cells || {}).forEach(([k, v]) => { if (!isFiller(v.text)) out[k] = { ...v, text: stripChuTri(v.text) }; });
   if (full) {
     days.forEach((d, i) => persons.forEach((p) => {
       if (p.kind === "group") return;

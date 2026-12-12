@@ -2,15 +2,15 @@
 // admin.js — Trang nhập lịch công tác (đăng nhập, phân quyền)
 // Vai trò: admin (Quản trị), vanphong (Lãnh đạo Văn phòng), lanhdao (Lãnh đạo Ban)
 // ============================================================================
-import { IS_DEMO } from "./config.js?v=7";
-import { store } from "./store.js?v=7";
+import { IS_DEMO } from "./config.js?v=8";
+import { store } from "./store.js?v=8";
 import {
   SESSIONS, ROLES, weekInfo, getWeekId, shiftWeek, weeksOfYear, todayStr, escapeHtml,
   personLabel, personSub, mergeConfig, timeHM, toast, cellKey, fromDateStr,
-} from "./common.js?v=7";
-import { parseDocx } from "./import-docx.js?v=7";
-import { parseProgramFile, programToCells, normName, DEFAULT_TEXT, WEEKEND_TEXT } from "./import-program.js?v=7";
-import { extractText, parseInvite, inviteText, fmtTime } from "./import-invite.js?v=7";
+} from "./common.js?v=8";
+import { parseDocx } from "./import-docx.js?v=8";
+import { parseProgramFile, programToCells, normName, DEFAULT_TEXT, WEEKEND_TEXT } from "./import-program.js?v=8";
+import { extractText, parseInvite, inviteText, fmtTime } from "./import-invite.js?v=8";
 
 const $ = (id) => document.getElementById(id);
 const st = {
@@ -489,7 +489,7 @@ function evData() {
     start: parseHm($("evStart").value), end: parseHm($("evEnd").value),
     session: $("evSession").value,
     title: $("evContent").value.trim().replace(/\s*\n\s*/g, " "),
-    location: $("evPlace").value.trim(), chuTri: $("evHost").value.trim(),
+    location: $("evPlace").value.trim(),
     people: [...$("evPeople").querySelectorAll("input:checked")].map((i) => i.value),
     groupNames: $("evGroupNames").value.trim(),
   };
@@ -505,7 +505,7 @@ function autoSession() {
   if (!s) return;
   $("evSession").value = e && s.h < 12 && e.h >= 13 ? "ca" : s.h >= 12 ? "chieu" : "sang";
 }
-["evDate", "evDate2", "evContent", "evPlace", "evHost", "evGroupNames"].forEach((id) => $(id).addEventListener("input", evPreview));
+["evDate", "evDate2", "evContent", "evPlace", "evGroupNames"].forEach((id) => $(id).addEventListener("input", evPreview));
 ["evStart", "evEnd"].forEach((id) => $(id).addEventListener("input", () => { autoSession(); evPreview(); }));
 $("evSession").addEventListener("change", () => { ev.manualSession = true; });
 $("evPeople").addEventListener("change", (e) => { const l = e.target.closest("label"); if (l) l.classList.toggle("on", e.target.checked); syncGroupWrap(); });
@@ -521,7 +521,6 @@ function openEvent(info, raw, fileName) {
   $("evSession").value = info?.session || "sang";
   $("evContent").value = info?.title || "";
   $("evPlace").value = info?.location || "";
-  $("evHost").value = info?.chuTri || "";
   $("evGroupNames").value = "";
   // Đánh dấu sẵn lãnh đạo có tên trong văn bản
   const mentioned = new Set();
@@ -593,7 +592,7 @@ $("evSave").onclick = async () => {
       // Cả ngày: buổi chiều không ghi lại giờ bắt đầu buổi sáng
       const showTime = !(d.session === "ca" && si === 1) && (di === 0 || dates.length === 1);
       d.people.forEach((pid) => {
-        const text = inviteText({ start: showTime ? d.start : null, end: showTime ? d.end : null, title: d.title, chuTri: d.chuTri, location: d.location, members: g && pid === g.id && d.groupNames ? d.groupNames.split(/[,;]/).map((x) => x.trim()).filter(Boolean).map((x) => (/^(đồng chí|đ\/c)/i.test(x) ? x : "đồng chí " + x)).join(", ") : "" });
+        const text = inviteText({ start: showTime ? d.start : null, end: showTime ? d.end : null, title: d.title, location: d.location, members: g && pid === g.id && d.groupNames ? d.groupNames.split(/[,;]/).map((x) => x.trim()).filter(Boolean).map((x) => (/^(đồng chí|đ\/c)/i.test(x) ? x : "đồng chí " + x)).join(", ") : "" });
         if (!byWeek.has(wid)) byWeek.set(wid, []);
         byWeek.get(wid).push({ date: ds, session: s, personId: pid, text });
       });

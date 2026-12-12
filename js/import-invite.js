@@ -5,8 +5,8 @@
 // Nhận diện theo cách viết thông dụng của văn bản hành chính; kết quả luôn
 // hiển thị để người nhập sửa trước khi lưu.
 // ============================================================================
-import { loadScript, pad2 } from "./common.js?v=7";
-import { getPdfjs, readPdf, toLines } from "./import-program.js?v=7";
+import { loadScript, pad2 } from "./common.js?v=8";
+import { getPdfjs, readPdf, toLines } from "./import-program.js?v=8";
 
 const JSZIP_URL = "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js";
 const TESS_URL = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
@@ -322,11 +322,10 @@ export function parseInvite(rawLines, opts = {}) {
 }
 
 /** Dòng nội dung ghi vào lịch */
-export function inviteText({ start, end, title, chuTri, location, members }) {
+export function inviteText({ start, end, title, location, members }) {
   const t = start ? fmtTime(start) + (end ? "-" + fmtTime(end) : "") + ": " : "";
   const lines = [(start && start.h >= 18 ? "Tối: " : "") + t + (title || "")];
   const sub = [];
-  if (chuTri) sub.push(`Chủ trì: ${chuTri}`);
   if (location) sub.push(`Địa điểm: ${location}`);
   if (sub.length) lines.push(sub.join(". ") + ".");
   if (members) lines.push(`Thành phần: ${members}.`);
