@@ -1,11 +1,16 @@
 // ============================================================================
 // config.js — CẤU HÌNH ỨNG DỤNG
-// 1) Điền thông tin project Firebase vào firebaseConfig (xem README.md, Phần A).
-//    Khi chưa điền (còn chữ "DIEN_..."), ứng dụng tự chạy ở CHẾ ĐỘ CHẠY THỬ:
-//    dữ liệu lưu tạm trong trình duyệt, dùng để xem trước giao diện, chức năng.
-// 2) Danh mục lãnh đạo, thông tin văn bản xuất ra được nhập/sửa ngay trong
-//    trang nhập liệu; giá trị dưới đây chỉ dùng khởi tạo lần đầu.
+// Nơi lưu dữ liệu (chọn 1 trong 2):
+//  - Google Sheet + Apps Script: dán URL ứng dụng web vào GAS_URL (README, Phần A).
+//    Trang xem tự làm mới 2 phút một lần, bấm dòng trạng thái để tải ngay.
+//  - Firebase: để trống GAS_URL và điền firebaseConfig (cập nhật thời gian thực).
+// Khi chưa điền cả hai, ứng dụng chạy ở CHẾ ĐỘ CHẠY THỬ (dữ liệu chỉ lưu trên
+// trình duyệt đang dùng).
+// Danh mục lãnh đạo, thông tin văn bản xuất ra được nhập/sửa ngay trong trang
+// nhập liệu; giá trị DEFAULT_CONFIG dưới đây chỉ dùng khởi tạo lần đầu.
 // ============================================================================
+
+export const GAS_URL = "";
 
 export const firebaseConfig = {
   apiKey: "DIEN_API_KEY",
@@ -16,7 +21,8 @@ export const firebaseConfig = {
   appId: "DIEN_APP_ID",
 };
 
-export const IS_DEMO = String(firebaseConfig.apiKey || "").startsWith("DIEN");
+export const USE_GAS = /^https:\/\/script\.google(usercontent)?\.com\//.test(GAS_URL);
+export const IS_DEMO = !USE_GAS && String(firebaseConfig.apiKey || "").startsWith("DIEN");
 
 // Danh mục khởi tạo: 04 Lãnh đạo Ban + 01 nhóm CBCC khác thuộc Ban.
 // Họ tên để trống, nhập trong mục "Danh mục lãnh đạo" của trang nhập liệu.

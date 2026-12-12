@@ -12,8 +12,8 @@
 //  accounts/{uid}       { email, displayName, position, role, leaderId, disabled }
 //  stats/viewCounter    { totalViews, uniqueVisitors }
 // ============================================================================
-import { firebaseConfig, IS_DEMO } from "./config.js";
-import { mergeConfig, cellKey, cellDocId, weekInfo, getWeekId } from "./common.js";
+import { firebaseConfig, IS_DEMO, USE_GAS, GAS_URL } from "./config.js?v=5";
+import { mergeConfig, cellKey, cellDocId, weekInfo, getWeekId } from "./common.js?v=5";
 
 const FB = "https://www.gstatic.com/firebasejs/10.13.0/";
 
@@ -45,6 +45,8 @@ function createFirebaseStore() {
 
   return {
     mode: "firebase",
+    caps: { realtime: true, resetByAdmin: false, emailReset: true },
+    refresh: () => {},
     init,
 
     subscribeConfig(cb, onErr) {
@@ -283,6 +285,8 @@ function createDemoStore() {
 
   return {
     mode: "demo",
+    caps: { realtime: true, resetByAdmin: true, emailReset: false },
+    refresh: () => {},
     init: async () => {},
     subscribeConfig(cb) { return listen(() => cb(mergeConfig(read().config))); },
     subscribeWeek(weekId, cb) {
@@ -356,4 +360,133 @@ function createDemoStore() {
   };
 }
 
-export const store = IS_DEMO ? createDemoStore() : createFirebaseStore();
+// ---------------------------------------------------------------------------
+// GOOGLE SHEET + APPS SCRIPT (tải lại theo chu kỳ, không cần Firebase)
+// ---------------------------------------------------------------------------
+function createGasStore(url) {
+  const TK = "lctGasToken";
+  const REFRESH_MS = 120000;
+  async function call(action, payload = {}) {
+    let res;
+    try {
+      res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action, token: localStorage.getItem(TK) || "", ...payload }),
+        redirect: "follow",
+      });
+    } catch (e) {
+      throw new Error("Không kết nối được máy chủ dữ liệu (Google Apps Script).");
+    }
+    if (!res.ok) throw new Error("Máy chủ dữ liệu trả lỗi " + res.status);
+    let j;
+    try { j = await res.json(); } catch (e) { throw new Error("Máy chủ dữ liệu trả kết quả không hợp lệ. Kiểm tra URL ứng dụng web và quyền truy cập \"Bất kỳ ai\"."); }
+    if (!j.ok) {
+      const e = new Error(j.error || "Lỗi máy chủ");
+      e.code = j.code;
+      throw e;
+    }
+    return j.data;
+  }
+  const toDate = (v) => (v ? new Date(v) : null);
+  const convWeek = (w) => {
+    const cells = {};
+    Object.entries((w && w.cells) || {}).forEach(([k, v]) => { cells[k] = { text: v.text || "", updatedBy: v.updatedBy || "", updatedAt: toDate(v.updatedAt) }; });
+    const m = w && w.meta;
+    return { cells, meta: m ? { ...m, updatedAt: toDate(m.updatedAt) } : null, fromCache: false };
+  };
+
+  // Đăng ký theo dõi; mỗi lần làm mới chỉ gọi máy chủ một lần cho mọi phần đang hiển thị
+  const subs = { cfg: new Set(), week: new Map(), year: new Map() };
+  let timer = null, running = null, again = false;
+  function schedule() { clearTimeout(timer); timer = setTimeout(refresh, 0); }
+  async function refresh() {
+    if (running) { again = true; return running; }
+    const weekIds = [...subs.week.keys()].filter((k) => subs.week.get(k).size);
+    const years = [...subs.year.keys()].filter((k) => subs.year.get(k).size);
+    if (!subs.cfg.size && !weekIds.length && !years.length) return;
+    running = (async () => {
+      try {
+        const d = await call("load", { wantConfig: subs.cfg.size > 0, weekIds, years });
+        if ("config" in d) { const c = mergeConfig(d.config); subs.cfg.forEach((o) => o.cb(c)); }
+        weekIds.forEach((w) => { if (d.weeks[w]) { const x = convWeek(d.weeks[w]); (subs.week.get(w) || []).forEach((o) => o.cb(x)); } });
+        years.forEach((y) => { const m = new Map(Object.entries(d.index[y] || {})); (subs.year.get(y) || []).forEach((o) => o.cb(m)); });
+      } catch (e) {
+        console.error(e);
+        subs.cfg.forEach((o) => o.err && o.err(e));
+        subs.week.forEach((set) => set.forEach((o) => o.err && o.err(e)));
+      }
+    })();
+    await running;
+    running = null;
+    if (again) { again = false; schedule(); }
+  }
+  setInterval(() => { if (document.visibilityState === "visible") refresh(); }, REFRESH_MS);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refresh(); });
+  window.addEventListener("online", () => refresh());
+  const add = (map, key, o) => {
+    if (!map.has(key)) map.set(key, new Set());
+    map.get(key).add(o);
+    schedule();
+    return () => map.get(key).delete(o);
+  };
+
+  let authCb = null;
+  return {
+    mode: "gas",
+    caps: { realtime: false, resetByAdmin: true, emailReset: false },
+    init: async () => {},
+    refresh,
+    subscribeConfig(cb, err) { const o = { cb, err }; subs.cfg.add(o); schedule(); return () => subs.cfg.delete(o); },
+    subscribeWeek(weekId, cb, err) { return add(subs.week, weekId, { cb, err }); },
+    subscribeYearIndex(year, cb) { return add(subs.year, year, { cb }); },
+    async getWeekOnce(weekId) {
+      const w = convWeek(await call("getWeek", { weekId }));
+      return w.cells;
+    },
+    async saveWeek(weekId, changes, metaPatch, account) {
+      const wi = weekInfo(weekId);
+      await call("saveWeek", {
+        weekId,
+        changes: changes.map((c) => ({ date: c.date, session: c.session, personId: c.personId, text: c.text })),
+        metaPatch,
+        info: { year: wi.year, week: wi.week, startDate: wi.startDate, endDate: wi.endDate },
+      });
+      refresh();
+    },
+    async saveConfig(cfg) { await call("saveConfig", { config: cfg }); refresh(); },
+    onAuth(cb) {
+      authCb = cb;
+      if (!localStorage.getItem(TK)) return cb(null, null);
+      call("me").then((a) => cb(a, null)).catch((e) => {
+        if (e.code === "unauthenticated" || e.code === "disabled") localStorage.removeItem(TK);
+        cb(null, e.code === "unauthenticated" ? null : e.message);
+      });
+    },
+    async login(email, password) {
+      const r = await call("login", { email, password });
+      localStorage.setItem(TK, r.token);
+      authCb && authCb(r.account, null);
+    },
+    async logout() {
+      try { await call("logout"); } catch (_) {}
+      localStorage.removeItem(TK);
+      authCb && authCb(null, null);
+    },
+    async changePassword(pw) { await call("changePassword", { password: pw }); },
+    async sendReset() { throw new Error("Đề nghị liên hệ Quản trị để đặt lại mật khẩu."); },
+    async listAccounts() { return call("listAccounts"); },
+    async createAccount(a) { await call("createAccount", { account: a }); },
+    async updateAccount(uid, patch) { await call("updateAccount", { uid, patch }); },
+    async recordView() {
+      try {
+        const first = !localStorage.getItem("lctBtgtuSeen_v1");
+        localStorage.setItem("lctBtgtuSeen_v1", "1");
+        await call("view", { first });
+      } catch (_) {}
+    },
+    async getStats() { return call("stats"); },
+  };
+}
+
+export const store = USE_GAS ? createGasStore(GAS_URL) : IS_DEMO ? createDemoStore() : createFirebaseStore();

@@ -2,15 +2,15 @@
 // admin.js — Trang nhập lịch công tác (đăng nhập, phân quyền)
 // Vai trò: admin (Quản trị), vanphong (Lãnh đạo Văn phòng), lanhdao (Lãnh đạo Ban)
 // ============================================================================
-import { IS_DEMO } from "./config.js";
-import { store } from "./store.js";
+import { IS_DEMO } from "./config.js?v=5";
+import { store } from "./store.js?v=5";
 import {
   SESSIONS, ROLES, weekInfo, getWeekId, shiftWeek, weeksOfYear, todayStr, escapeHtml,
   personLabel, personSub, mergeConfig, timeHM, toast, cellKey, fromDateStr,
-} from "./common.js";
-import { parseDocx } from "./import-docx.js";
-import { parseProgramFile, programToCells, normName, DEFAULT_TEXT, WEEKEND_TEXT } from "./import-program.js?v=4";
-import { extractText, parseInvite, inviteText, fmtTime } from "./import-invite.js?v=4";
+} from "./common.js?v=5";
+import { parseDocx } from "./import-docx.js?v=5";
+import { parseProgramFile, programToCells, normName, DEFAULT_TEXT, WEEKEND_TEXT } from "./import-program.js?v=5";
+import { extractText, parseInvite, inviteText, fmtTime } from "./import-invite.js?v=5";
 
 const $ = (id) => document.getElementById(id);
 const st = {
@@ -51,7 +51,7 @@ function setLive(state, text) {
 // ĐĂNG NHẬP
 // ===========================================================================
 if (IS_DEMO) {
-  $("demoBanner").innerHTML = `<div class="demo">Đang ở chế độ chạy thử: dữ liệu chỉ lưu trên trình duyệt này.</div>`;
+  $("demoBanner").innerHTML = `<div class="demo">Đang ở chế độ chạy thử: dữ liệu chỉ lưu trên trình duyệt này. Điền URL ứng dụng Google Apps Script trong js/config.js để dùng chính thức.</div>`;
   $("demoHint").innerHTML = `<div class="banner info" style="margin-top:12px">Tài khoản chạy thử (mật khẩu <b>demo123</b>):<br>quantri@demo.vn (Quản trị)<br>vanphong@demo.vn (Lãnh đạo Văn phòng)<br>lanhdao1@demo.vn (Lãnh đạo Ban, gắn với cột thứ nhất)</div>`;
 }
 $("loginForm").addEventListener("submit", async (e) => {
@@ -60,13 +60,15 @@ $("loginForm").addEventListener("submit", async (e) => {
   msg($("loginMsg"), "Đang đăng nhập…");
   try {
     await store.login($("lgEmail").value.trim(), $("lgPw").value);
-  } catch (_) {
-    msg($("loginMsg"), "Đăng nhập không thành công: email hoặc mật khẩu không đúng.", "error");
+  } catch (e) {
+    const bad = e.message === "auth" || /^auth\//.test(e.code || "");
+    msg($("loginMsg"), bad ? "Đăng nhập không thành công: email hoặc mật khẩu không đúng." : "Đăng nhập không thành công: " + e.message, "error");
   } finally {
     $("lgBtn").disabled = false;
   }
 });
-$("forgotBtn").onclick = async () => {
+if (!store.caps.emailReset) $("forgotBtn").onclick = () => msg($("loginMsg"), "Đề nghị liên hệ Quản trị để đặt lại mật khẩu.", "info");
+else $("forgotBtn").onclick = async () => {
   const email = $("lgEmail").value.trim();
   if (!email) return msg($("loginMsg"), "Nhập email vào ô Email rồi bấm lại \"Quên mật khẩu\".", "error");
   try {
@@ -198,7 +200,7 @@ function onRemote({ cells, meta, fromCache }) {
   st.remote = cells;
   st.meta = meta;
   st.loaded = true;
-  setLive(fromCache ? "off" : "on", `Đồng bộ lúc ${timeHM(new Date())}`);
+  setLive(fromCache ? "off" : "on", store.caps.realtime ? `Đồng bộ lúc ${timeHM(new Date())}` : `Cập nhật lúc ${timeHM(new Date())} · bấm để tải lại`);
   $("weekUpd").textContent = meta?.updatedAt ? `Cập nhật: ${meta.updatedAt.toLocaleString("vi-VN")}${meta.updatedBy ? " · " + meta.updatedBy : ""}` : "Tuần này chưa có dữ liệu";
   if (st.noteDraft === null) $("noteTa").value = meta?.note || "";
   if (first) return renderEditor();
@@ -746,6 +748,7 @@ async function loadAccounts() {
         <select data-f="leaderId"></select>
         <div class="ops">
           <button class="btn sm" data-act="save">Lưu</button>
+          ${store.caps.resetByAdmin ? '<button class="btn sm" data-act="pw">Đặt mật khẩu</button>' : ""}
           ${a.uid === st.acc.uid ? "" : `<button class="btn sm ${a.disabled ? "" : "danger"}" data-act="toggle">${a.disabled ? "Kích hoạt" : "Vô hiệu hoá"}</button>`}
         </div></div>`)
       .join("");
@@ -760,6 +763,13 @@ $("accList").addEventListener("click", async (e) => {
   if (!b) return;
   const row = b.closest(".acc"), uid = row.dataset.uid;
   try {
+    if (b.dataset.act === "pw") {
+      const pw = prompt("Nhập mật khẩu mới cho tài khoản này (tối thiểu 6 ký tự):");
+      if (!pw) return;
+      if (pw.length < 6) return toast("Mật khẩu phải có tối thiểu 6 ký tự.", "error");
+      await store.updateAccount(uid, { password: pw });
+      return toast("Đã đặt mật khẩu mới.", "ok");
+    }
     if (b.dataset.act === "save") {
       const role = row.querySelector('[data-f="role"]').value;
       const leaderId = row.querySelector('[data-f="leaderId"]').value;
@@ -804,12 +814,18 @@ $("addAccBtn").onclick = async () => {
 async function loadStats() {
   try {
     const s = await store.getStats();
-    $("statsBox").innerHTML = `<div class="stats"><div class="stat"><b>${(s.totalViews || 0).toLocaleString("vi-VN")}</b>Tổng lượt xem</div><div class="stat"><b>${(s.uniqueVisitors || 0).toLocaleString("vi-VN")}</b>Số trình duyệt đã xem</div></div><p class="muted">Chỉ đếm số lượt, không ghi nhận thông tin người xem.</p>`;
+    $("statsBox").innerHTML = `<div class="stats"><div class="stat"><b>${(+s.totalViews || 0).toLocaleString("vi-VN")}</b>Tổng lượt xem</div><div class="stat"><b>${(+s.uniqueVisitors || 0).toLocaleString("vi-VN")}</b>Số trình duyệt đã xem</div></div><p class="muted">Chỉ đếm số lượt, không ghi nhận thông tin người xem.</p>`;
   } catch (e) {
     $("statsBox").textContent = "Không tải được: " + e.message;
   }
 }
 
+if (!store.caps.realtime) {
+  const lv = document.querySelector(".mast .live");
+  lv.style.cursor = "pointer";
+  lv.title = "Tải lại dữ liệu";
+  lv.addEventListener("click", () => store.refresh());
+}
 window.addEventListener("offline", () => setLive("off", "Mất kết nối mạng; thay đổi chưa lưu vẫn giữ trên màn hình"));
 window.addEventListener("online", () => setLive("on", "Đã kết nối lại"));
 

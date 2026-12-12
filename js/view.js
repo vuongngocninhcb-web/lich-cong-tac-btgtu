@@ -1,13 +1,13 @@
 // ============================================================================
 // view.js — Trang xem lịch công tác (công khai)
 // ============================================================================
-import { IS_DEMO } from "./config.js";
-import { store } from "./store.js";
+import { IS_DEMO } from "./config.js?v=5";
+import { store } from "./store.js?v=5";
 import {
   SESSIONS, weekInfo, getWeekId, shiftWeek, weeksOfYear, todayStr, escapeHtml,
   sessionHtml, personLabel, personSub, mergeConfig, timeHM, toast,
-} from "./common.js";
-import { buildModel, exportPdf, exportDocx, printDoc } from "./export.js";
+} from "./common.js?v=5";
+import { buildModel, exportPdf, exportDocx, printDoc } from "./export.js?v=5";
 
 const $ = (id) => document.getElementById(id);
 const isMobile = () => window.matchMedia("(max-width:760px)").matches;
@@ -229,7 +229,8 @@ function goWeek(id) {
       }
       st.prevCells = data.cells;
       st.data = data;
-      setLive(navigator.onLine && !data.fromCache ? "on" : "off", navigator.onLine ? `Trực tuyến · đồng bộ lúc ${timeHM(new Date())}` : "Ngoại tuyến · hiển thị dữ liệu đã lưu");
+      const live = store.caps.realtime ? `Trực tuyến · đồng bộ lúc ${timeHM(new Date())}` : `Cập nhật lúc ${timeHM(new Date())} · bấm để tải lại`;
+      setLive(navigator.onLine && !data.fromCache ? "on" : "off", navigator.onLine ? live : "Ngoại tuyến · hiển thị dữ liệu đã lưu");
       renderHead();
       render();
     },
@@ -299,7 +300,14 @@ window.addEventListener("hashchange", () => {
 
 // ---- Khởi động ----
 readHash();
-if (IS_DEMO) $("demoBanner").innerHTML = `<div class="demo">Đang ở chế độ chạy thử: dữ liệu chỉ lưu trên trình duyệt này. Điền cấu hình Firebase trong js/config.js để dùng chính thức.</div>`;
+if (IS_DEMO) $("demoBanner").innerHTML = `<div class="demo">Đang ở chế độ chạy thử: dữ liệu chỉ lưu trên trình duyệt này. Điền URL ứng dụng Google Apps Script trong js/config.js để dùng chính thức.</div>`;
+if (!store.caps.realtime) {
+  $("footNote").textContent = "Lịch tự làm mới 2 phút một lần; bấm vào dòng trạng thái ở đầu trang để tải ngay.";
+  const lv = document.querySelector(".mast .live");
+  lv.style.cursor = "pointer";
+  lv.title = "Tải lại lịch";
+  lv.addEventListener("click", () => { setLive("", "Đang tải lại…"); store.refresh(); });
+}
 renderSeg();
 store.subscribeConfig(
   (cfg) => {

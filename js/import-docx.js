@@ -4,7 +4,7 @@
 // Chủ Nhật), trong ô ghi "Sáng: ...", "Chiều: ...", "Tối: ...".
 // Chỉ đọc và trả kết quả để điền vào ô nhập; người nhập xem lại rồi mới Lưu.
 // ============================================================================
-import { loadScript, fromDateStr, toDateStr, getMonday } from "./common.js";
+import { loadScript, fromDateStr, toDateStr, getMonday } from "./common.js?v=5";
 
 const JSZIP_URL = "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js";
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";

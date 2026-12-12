@@ -2,7 +2,7 @@
 // common.js — Hàm dùng chung: ngày, tuần (ISO 8601, tuần bắt đầu Thứ Hai),
 // định dạng nội dung, danh mục.
 // ============================================================================
-import { DEFAULT_CONFIG } from "./config.js";
+import { DEFAULT_CONFIG } from "./config.js?v=5";
 
 export const WEEKDAYS = ["Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ Nhật"];
 export const SESSIONS = [

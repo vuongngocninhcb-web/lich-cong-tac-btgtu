@@ -2,10 +2,10 @@
 
 Ứng dụng web gồm 2 trang:
 
-- `index.html`: trang xem lịch, công khai, không cần đăng nhập; tự cập nhật ngay khi lịch thay đổi (không cần tải lại trang); hiển thị tốt trên máy tính và điện thoại.
+- `index.html`: trang xem lịch, công khai, không cần đăng nhập; hiển thị tốt trên máy tính và điện thoại.
 - `admin.html`: trang nhập lịch, phải đăng nhập.
 
-Dữ liệu lưu trên Firebase (Firestore), giao diện đăng trên GitHub Pages. Gói miễn phí (Spark) của Firebase đủ cho quy mô sử dụng nội bộ.
+Dữ liệu lưu trong một Google Sheet của Ban, qua Google Apps Script; giao diện đăng trên GitHub Pages. Trang xem tự làm mới 2 phút một lần (bấm dòng trạng thái ở đầu trang để tải ngay). Có thể chuyển sang Firebase nếu cần cập nhật tức thời (Phụ lục).
 
 ## Chức năng
 
@@ -14,7 +14,7 @@ Trang xem lịch:
 - Lọc xem lịch của từng Lãnh đạo Ban hoặc nhóm CBCC khác thuộc Ban; nút "Tất cả" để xem toàn bộ.
 - Hai dạng hiển thị: Dạng bảng, Dạng thẻ (điện thoại mặc định Dạng thẻ, tự cuộn tới ngày hôm nay).
 - Xuất file theo đúng bộ lọc đang xem: Tải PDF, Tải Word (.docx), In. Chọn khổ A4 dọc (mặc định theo Hướng dẫn số 05-HD/VPTW) hoặc A4 ngang; chọn trình bày theo thể thức văn bản Thông báo hoặc chỉ in bảng lịch.
-- Ô lịch vừa được cập nhật được tô sáng; dòng trạng thái báo thời điểm đồng bộ, báo khi mất kết nối.
+- Ô lịch vừa được cập nhật được tô sáng; dòng trạng thái báo thời điểm cập nhật, báo khi mất kết nối.
 - Đường dẫn chia sẻ giữ nguyên tuần và người đang lọc, ví dụ `index.html#w=2026-W51&p=ld2`.
 
 Trang nhập lịch:
@@ -33,30 +33,34 @@ Phân quyền:
 | Lãnh đạo Văn phòng | Tất cả các cột | Có | Không |
 | Lãnh đạo Ban | Chỉ cột của mình (tài khoản gắn với một lãnh đạo trong danh mục) | Không | Không |
 
-Quyền được kiểm soát ở cả giao diện và máy chủ (`firestore.rules`).
+Quyền được kiểm soát ở cả giao diện và máy chủ (Apps Script kiểm tra từng yêu cầu ghi).
 
 ## Chế độ chạy thử
 
-Khi `js/config.js` chưa điền thông tin Firebase, ứng dụng tự chạy ở chế độ chạy thử: dữ liệu lưu trong trình duyệt, đồng bộ tức thời giữa các tab của cùng trình duyệt. Tài khoản chạy thử (mật khẩu `demo123`): `quantri@demo.vn`, `vanphong@demo.vn`, `lanhdao1@demo.vn`.
+Khi `js/config.js` chưa điền URL Apps Script (GAS_URL), ứng dụng tự chạy ở chế độ chạy thử: dữ liệu lưu trong trình duyệt, đồng bộ tức thời giữa các tab của cùng trình duyệt. Tài khoản chạy thử (mật khẩu `demo123`): `quantri@demo.vn`, `vanphong@demo.vn`, `lanhdao1@demo.vn`.
 
 Lưu ý: không mở trực tiếp file `index.html` bằng cách nhấp đúp (trình duyệt chặn mô-đun JavaScript khi mở từ ổ đĩa). Đăng lên GitHub Pages (Phần B) rồi mở theo địa chỉ web.
 
-## Phần A. Thiết lập Firebase (làm 1 lần)
+## Phần A. Tạo máy chủ dữ liệu Google Sheet + Apps Script (làm 1 lần)
 
-1. Vào https://console.firebase.google.com, tạo project mới (VD `lich-cong-tac-btgtu`), tắt Google Analytics.
-2. Build > Firestore Database > Create database, chọn khu vực `asia-southeast1`, Production mode.
-3. Tab Rules: xoá nội dung mẫu, dán toàn bộ file `firestore.rules`, bấm Publish.
-4. Build > Authentication > Get started > Sign-in method > bật Email/Password.
-5. Tab Users > Add user: tạo tài khoản quản trị đầu tiên. Ghi lại UID của tài khoản.
-6. Trong Firestore, tạo collection `accounts`, document có ID đúng bằng UID ở bước 5, gồm các trường:
-   - `email` (string), `displayName` (string, họ tên), `position` (string, chức vụ)
-   - `role` (string) = `admin`
-   - `leaderId` (string) = để trống
-   - `disabled` (boolean) = `false`
-7. Project settings > Your apps > biểu tượng `</>` > đăng ký Web app; sao chép các giá trị `firebaseConfig` vào `js/config.js` (thay các chữ `DIEN_...`).
-8. Authentication > Settings > Authorized domains: thêm tên miền GitHub Pages (VD `ten-tai-khoan.github.io`).
+1. Tạo Google Sheet mới (VD "Lịch công tác BTGTU - Dữ liệu") bằng tài khoản Google của cơ quan hoặc người quản trị. Không cần chia sẻ Sheet cho ai.
+2. Trong Sheet: Tiện ích mở rộng > Apps Script. Xoá nội dung mẫu, dán toàn bộ file `apps-script/Code.gs`, bấm Lưu.
+3. Sửa 2 dòng đầu file: `EMAIL_QUAN_TRI` (tên đăng nhập Quản trị) và `MAT_KHAU_QUAN_TRI` (mật khẩu ban đầu). Bấm Lưu.
+4. Chọn hàm `caiDat` trên thanh công cụ, bấm Chạy, cấp quyền theo hướng dẫn của Google (chọn tài khoản > Nâng cao > Đi tới ... > Cho phép). Sheet sẽ có các trang tính Lich, Tuan, CauHinh, TaiKhoan, ThongKe.
+5. Triển khai > Tuỳ chọn triển khai mới > biểu tượng bánh răng > Ứng dụng web:
+   - Thực thi với tư cách: Tôi
+   - Người có quyền truy cập: Bất kỳ ai
+   
+   Bấm Triển khai, sao chép URL ứng dụng web (dạng `https://script.google.com/macros/s/.../exec`).
+6. Mở `js/config.js`, dán URL vào `GAS_URL`, lưu và đưa lên GitHub.
+7. Mở trang nhập lịch, đăng nhập bằng tài khoản ở bước 3, đổi mật khẩu ngay (nút Đổi mật khẩu).
 
-Các giá trị trong `firebaseConfig` không phải thông tin bí mật; quyền truy cập do `firestore.rules` và Authentication kiểm soát.
+Khi sửa `Code.gs` về sau: Triển khai > Quản lý triển khai > Chỉnh sửa > Phiên bản: Phiên bản mới > Triển khai (giữ nguyên URL).
+
+Lưu ý:
+- Không sửa tên trang tính, dòng tiêu đề trong Sheet. Có thể xem, sao lưu dữ liệu trực tiếp trong Sheet; nên sửa lịch qua trang nhập lịch.
+- Mật khẩu lưu dạng mã băm, phiên đăng nhập giữ 30 ngày. Quên mật khẩu: Quản trị bấm "Đặt mật khẩu" ở mục Tài khoản.
+- Sheet chỉ chủ sở hữu mở được; trang web đọc, ghi qua Apps Script.
 
 ## Phần B. Đăng lên GitHub Pages
 
@@ -78,12 +82,13 @@ Các giá trị trong `firebaseConfig` không phải thông tin bí mật; quy�
 | `index.html`, `js/view.js` | Trang xem lịch |
 | `admin.html`, `admin.css`, `js/admin.js` | Trang nhập lịch, quản lý |
 | `app.css` | Giao diện chung |
-| `js/config.js` | Cấu hình Firebase, danh mục khởi tạo |
-| `js/store.js` | Kết nối dữ liệu (Firebase hoặc chạy thử) |
+| `js/config.js` | URL Apps Script (hoặc cấu hình Firebase), danh mục khởi tạo |
+| `js/store.js` | Kết nối dữ liệu (Apps Script, Firebase hoặc chạy thử) |
 | `js/common.js` | Hàm ngày, tuần, định dạng |
 | `js/export.js` | Xuất Word, PDF, in |
 | `js/import-docx.js` | Đọc lịch từ file Word |
-| `firestore.rules` | Quy tắc phân quyền, dán vào Firebase Console |
+| `apps-script/Code.gs` | Máy chủ dữ liệu, dán vào Apps Script của Google Sheet |
+| `firestore.rules` | Quy tắc phân quyền khi dùng Firebase |
 
 ## Ghi chú kỹ thuật
 
@@ -91,4 +96,8 @@ Các giá trị trong `firebaseConfig` không phải thông tin bí mật; quy�
 - Tệp PDF tải trực tiếp được dựng dạng ảnh trang (không chọn được chữ). Cần PDF có chữ chọn được: bấm In rồi chọn "Lưu dưới dạng PDF".
 - Bảng 5 cột trên A4 dọc khá hẹp; khi cần dễ đọc, chọn A4 ngang.
 - Nhận diện giấy mời dựa trên cách viết thông dụng của văn bản hành chính, kết quả luôn hiển thị để kiểm tra trước khi lưu. File Word cũ (.doc) cần lưu lại thành .docx hoặc PDF.
-- Thư viện dùng qua CDN: Firebase JS SDK 10.13.0 (gstatic.com), JSZip 3.10.1, html2pdf.js 0.10.1, pdf.js 4.10.38, Tesseract.js 5.1.1 (jsdelivr.net). Mạng cơ quan cần truy cập được các địa chỉ này.
+- Thư viện dùng qua CDN: JSZip 3.10.1, html2pdf.js 0.10.1, pdf.js 4.10.38, Tesseract.js 5.1.1 (jsdelivr.net). Mạng cơ quan cần truy cập được các địa chỉ này.
+
+## Phụ lục. Dùng Firebase thay cho Google Sheet
+
+Để cập nhật tức thời không cần tải lại: tạo project Firebase (Firestore, Authentication Email/Password), dán `firestore.rules` vào Firestore > Rules, tạo tài khoản quản trị và tài liệu `accounts/{UID}` có `role` = `admin`, điền `firebaseConfig` và để trống `GAS_URL` trong `js/config.js`.
