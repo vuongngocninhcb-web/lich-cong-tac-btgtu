@@ -19,7 +19,9 @@ Trang xem lịch:
 
 Trang nhập lịch:
 - Nhập nội dung buổi Sáng, Chiều cho từng người, từng ngày. Lịch buổi tối ghi trong ô Chiều, bắt đầu bằng "Tối:" (tự xuống dòng, in đậm nhãn khi hiển thị).
-- Sao chép từ tuần trước; Xoá trắng tuần; Nhập từ file Word (.docx) theo mẫu bảng "Thời gian | các lãnh đạo"; Thông báo chung của tuần.
+- Thêm lịch từ giấy mời, công văn mời, kế hoạch, thông báo (PDF, Word .docx, ảnh chụp hoặc PDF scan): tự nhận diện ngày, giờ, địa điểm, nội dung, chủ trì; người nhập kiểm tra, chọn Lãnh đạo Ban tham dự rồi Lưu. Ảnh và PDF scan được nhận dạng chữ (OCR) ngay trên trình duyệt.
+- Nạp lịch tuần từ "Chương trình công tác cơ quan" xuất từ hệ thống điều hành (PDF, Word): xếp sự kiện vào cột lãnh đạo theo họ tên; buổi không có lịch ghi "Làm việc tại cơ quan" (Thứ Hai đến Thứ Sáu) hoặc "Nghỉ" (Thứ Bảy, Chủ Nhật).
+- Sao chép từ tuần trước; Xoá trắng tuần; Thông báo chung của tuần.
 - Ô đang sửa chưa lưu được tô vàng; nếu người khác vừa lưu cùng ô, ô chuyển viền đỏ để cân nhắc trước khi lưu.
 - Danh mục lãnh đạo (họ tên, chức vụ, thứ tự cột); Thông tin văn bản xuất (tên cơ quan, ký hiệu, trích yếu, quyền hạn ký, người ký, nơi nhận); Tài khoản; Lượt xem.
 
@@ -88,5 +90,5 @@ Các giá trị trong `firebaseConfig` không phải thông tin bí mật; quy�
 - Tệp Word xuất ra: Times New Roman; A4; lề trên 20 mm, dưới 20 mm, trái 30 mm, phải 15 mm; số trang giữa, cỡ 14, cách mép trên 10 mm, không hiện ở trang đầu; dòng tiêu đề bảng lặp lại ở các trang sau. Số văn bản, ngày tháng để trống để ghi khi ban hành.
 - Tệp PDF tải trực tiếp được dựng dạng ảnh trang (không chọn được chữ). Cần PDF có chữ chọn được: bấm In rồi chọn "Lưu dưới dạng PDF".
 - Bảng 5 cột trên A4 dọc khá hẹp; khi cần dễ đọc, chọn A4 ngang.
-- Nhập từ file Word chỉ hỗ trợ .docx (không hỗ trợ PDF).
-- Thư viện dùng qua CDN: Firebase JS SDK 10.13.0 (gstatic.com), JSZip 3.10.1, html2pdf.js 0.10.1 (jsdelivr.net). Mạng cơ quan cần truy cập được các địa chỉ này.
+- Nhận diện giấy mời dựa trên cách viết thông dụng của văn bản hành chính, kết quả luôn hiển thị để kiểm tra trước khi lưu. File Word cũ (.doc) cần lưu lại thành .docx hoặc PDF.
+- Thư viện dùng qua CDN: Firebase JS SDK 10.13.0 (gstatic.com), JSZip 3.10.1, html2pdf.js 0.10.1, pdf.js 4.10.38, Tesseract.js 5.1.1 (jsdelivr.net). Mạng cơ quan cần truy cập được các địa chỉ này.
