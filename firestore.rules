@@ -1,0 +1,73 @@
+rules_version = '2';
+// Quy tắc phân quyền dữ liệu - Lịch công tác Ban Tuyên giáo Tỉnh uỷ Cao Bằng
+// Vai trò: admin (Quản trị), vanphong (Lãnh đạo Văn phòng), lanhdao (Lãnh đạo Ban)
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function accPath() { return /databases/$(database)/documents/accounts/$(request.auth.uid); }
+    function acc() { return get(accPath()).data; }
+    function active() { return signedIn() && exists(accPath()) && acc().disabled != true; }
+    function isAdmin() { return active() && acc().role == 'admin'; }
+    function canManage() { return active() && acc().role in ['admin', 'vanphong']; }
+    // Lãnh đạo Ban chỉ được nhập lịch của chính mình (cột gắn với tài khoản)
+    function canEditPerson(pid) {
+      return canManage() || (active() && acc().role == 'lanhdao' && acc().leaderId == pid);
+    }
+    function validCell(d) {
+      return d.keys().hasOnly(['weekId', 'date', 'session', 'personId', 'text', 'updatedBy', 'updatedAt'])
+        && d.weekId is string && d.date is string && d.personId is string
+        && d.session in ['sang', 'chieu']
+        && d.text is string && d.text.size() <= 4000;
+    }
+
+    // Ô lịch: ai cũng xem được; chỉ người có quyền với cột tương ứng được sửa
+    match /cells/{cellId} {
+      allow read: if true;
+      allow create: if canEditPerson(request.resource.data.personId) && validCell(request.resource.data)
+        && cellId == request.resource.data.weekId + '_' + request.resource.data.date + '_'
+                     + request.resource.data.session + '_' + request.resource.data.personId;
+      allow update: if canEditPerson(resource.data.personId)
+        && request.resource.data.personId == resource.data.personId
+        && validCell(request.resource.data);
+      allow delete: if canEditPerson(resource.data.personId);
+    }
+
+    // Thông tin tuần (thời điểm cập nhật, thông báo chung)
+    match /weeks/{weekId} {
+      allow read: if true;
+      allow write: if canManage()
+        || (active() && acc().role == 'lanhdao'
+            && !request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys().hasAny(['note']));
+    }
+
+    // Danh mục lãnh đạo, thông tin văn bản
+    match /settings/{docId} {
+      allow read: if true;
+      allow write: if canManage();
+    }
+
+    // Tài khoản: người đã đăng nhập xem được hồ sơ của mình; quản trị quản lý tất cả
+    match /accounts/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create, update: if isAdmin()
+        && request.resource.data.role in ['admin', 'vanphong', 'lanhdao'];
+      allow delete: if false;
+    }
+
+    // Bộ đếm lượt xem (không ghi thông tin cá nhân)
+    match /stats/{statId} {
+      allow read: if true;
+      allow create: if statId == 'viewCounter'
+        && request.resource.data.keys().hasOnly(['totalViews', 'uniqueVisitors'])
+        && request.resource.data.totalViews is int && request.resource.data.uniqueVisitors is int;
+      allow update: if statId == 'viewCounter'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['totalViews', 'uniqueVisitors']);
+      allow delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

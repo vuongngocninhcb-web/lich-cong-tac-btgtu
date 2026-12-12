@@ -1,0 +1,68 @@
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:12px}
+.card h3{margin:0 0 6px;font-size:16px}.card h4{margin:16px 0 8px;font-size:14.5px}
+.login{max-width:420px;margin:24px auto}
+.login h2{margin:0 0 6px}
+.fld{margin-bottom:10px}
+.fld label{display:block;font-size:13px;font-weight:600;margin-bottom:4px;color:var(--ink2)}
+input[type=email],input[type=password],input[type=text],input:not([type]),textarea,.fld select{width:100%;border:1px solid #d6d9de;border-radius:8px;padding:8px 10px;background:#fff;font-size:15px}
+input:focus,textarea:focus,select:focus{outline:2px solid rgba(163,20,28,.25);border-color:var(--red)}
+.wide{width:100%;margin-top:6px}
+.userbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 14px;background:#fff;border-bottom:1px solid var(--line);font-size:14px}
+.role{font-size:12px;background:var(--red-l);color:var(--red-d);border-radius:99px;padding:2px 9px;font-weight:600;margin-left:4px}
+.ub-act{display:flex;gap:6px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
+.actions .sep{flex:1}
+.row-act{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:8px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.grid2 .full{grid-column:1/-1}
+.note-ed textarea{margin-top:6px;resize:vertical}
+
+/* Danh mục */
+.prs{display:grid;grid-template-columns:28px 1.1fr 1.4fr 120px auto;gap:6px;align-items:center;margin-bottom:6px}
+.prs .no{color:var(--mute);text-align:center}
+.prs .ops{display:flex;gap:4px}
+
+/* Tài khoản */
+.acc{display:grid;grid-template-columns:1.4fr 1fr 1fr auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #f0f1f3;font-size:14px}
+.acc .e{font-size:12.5px;color:var(--mute);overflow-wrap:anywhere}
+.acc.off{opacity:.55}
+.acc select{padding:5px 6px;min-height:32px;font-size:13.5px}
+.acc .ops{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+
+/* Trình nhập lịch */
+.eday{background:#fff;border:1px solid var(--line);border-radius:var(--r);margin-bottom:12px;overflow:hidden}
+.eday.today{border-color:var(--gold);box-shadow:0 0 0 2px rgba(233,185,73,.3)}
+.eday-h{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#fafafb;border-bottom:1px solid var(--line);font-weight:700}
+.eday.today .eday-h{background:#fff4d6}
+.eday-b{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:0}
+.ep{padding:10px 12px;border-right:1px solid #f0f1f3;border-bottom:1px solid #f0f1f3}
+.ep .pn{font-size:14px}.ep .pt{font-size:12px;margin-bottom:6px}
+.ep label{display:block;font-size:12px;font-weight:700;color:var(--red-d);margin:6px 0 3px}
+.ep label.c{color:#1d4f91}
+.ep textarea{min-height:44px;resize:vertical;font-size:14.5px;line-height:1.4;padding:6px 8px;overflow:hidden}
+.ep textarea.dirty{background:#fffbea;border-color:#e6c65c}
+.ep textarea.conflict{border-color:var(--err);background:#fdecea}
+.ep .meta{font-size:11.5px;color:var(--mute);margin-top:3px;min-height:14px}
+.ep.ro textarea{background:#f6f7f8;color:var(--ink2)}
+
+.savebar{position:sticky;bottom:0;z-index:25;background:#fff;border-top:1px solid var(--line);box-shadow:0 -3px 10px rgba(0,0,0,.06);display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+.savebar.has{background:#fffbea}
+.savebar.has #dirtyText{color:var(--warn);font-weight:600}
+.savebar div{display:flex;gap:8px}
+
+.stats{display:flex;gap:12px;flex-wrap:wrap}
+.stat{border:1px solid var(--line);border-radius:10px;padding:10px 16px;min-width:150px}
+.stat b{display:block;font-size:24px}
+
+@media (max-width:760px){
+  .grid2{grid-template-columns:1fr}
+  .prs{grid-template-columns:22px 1fr auto;grid-auto-rows:auto}
+  .prs .t{grid-column:2/4}.prs .k{grid-column:2/3}
+  .acc{grid-template-columns:1fr 1fr}
+  .acc .who{grid-column:1/-1}.acc .ops{grid-column:1/-1;justify-content:flex-start}
+  .eday-b{grid-template-columns:1fr}
+  .savebar{padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+  .savebar #dirtyText{font-size:13px}
+  .actions .btn{flex:1 1 auto}
+  .actions .sep{display:none}
+}

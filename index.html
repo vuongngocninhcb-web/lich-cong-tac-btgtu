@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#a3141c" />
+<title>Lịch công tác Lãnh đạo Ban Tuyên giáo Tỉnh uỷ Cao Bằng</title>
+<meta name="description" content="Lịch công tác của Lãnh đạo Ban Tuyên giáo Tỉnh uỷ Cao Bằng, cập nhật theo thời gian thực" />
+<link rel="stylesheet" href="app.css?v=1" />
+</head>
+<body>
+  <header class="mast">
+    <div class="org">Tỉnh uỷ Cao Bằng · Ban Tuyên giáo Tỉnh uỷ</div>
+    <h1>LỊCH CÔNG TÁC LÃNH ĐẠO BAN</h1>
+    <div class="live"><span class="dot" id="liveDot"></span><span id="liveText">Đang kết nối…</span></div>
+    <a class="mast-login" href="admin.html">Nhập lịch</a>
+  </header>
+  <div id="demoBanner"></div>
+
+  <div class="bar sticky">
+    <div class="weeknav">
+      <button class="ico" id="prevW" title="Tuần trước" aria-label="Tuần trước">‹</button>
+      <select id="weekSel" aria-label="Chọn tuần"></select>
+      <button class="ico" id="nextW" title="Tuần sau" aria-label="Tuần sau">›</button>
+    </div>
+    <div class="wk2">
+      <select id="yearSel" aria-label="Chọn năm"></select>
+      <button class="btn pri" id="thisW">Tuần này</button>
+    </div>
+    <div class="chips" id="personChips" role="tablist" aria-label="Lọc theo cá nhân"></div>
+    <div class="tools">
+      <div class="seg" id="viewSeg">
+        <button data-view="table"><span class="dl">Dạng bảng</span><span class="dm">Bảng</span></button>
+        <button data-view="cards"><span class="dl">Dạng thẻ</span><span class="dm">Thẻ</span></button>
+      </div>
+      <button class="btn" id="exportBtn"><span class="dl">Xuất file / In</span><span class="dm">Xuất</span></button>
+    </div>
+  </div>
+
+  <main class="wrap">
+    <div class="weekhead">
+      <div class="t" id="weekTitle">&nbsp;</div>
+      <div class="u" id="weekUpd"></div>
+    </div>
+    <div id="noteBox"></div>
+    <div id="statusBox"></div>
+    <div id="content"><div class="loading"><div class="spin"></div>Đang tải lịch công tác…</div></div>
+  </main>
+
+  <footer>
+    Trang tự cập nhật ngay khi lịch thay đổi, không cần tải lại trang.<br />
+    <a href="admin.html">Đăng nhập nhập lịch (Quản trị, Lãnh đạo Ban, Lãnh đạo Văn phòng)</a>
+  </footer>
+
+  <dialog id="exportDlg">
+    <div class="dlg-h">Xuất lịch công tác <button class="x" data-close aria-label="Đóng">×</button></div>
+    <div class="dlg-b">
+      <div class="muted" id="exportScope"></div>
+      <div class="fld">
+        <label>Khổ giấy A4</label>
+        <div class="opt"><input type="radio" name="orient" value="portrait" id="oP" /><label for="oP">Dọc (theo Hướng dẫn 05-HD/VPTW)</label></div>
+        <div class="opt"><input type="radio" name="orient" value="landscape" id="oL" /><label for="oL">Ngang (bảng nhiều cột dễ đọc hơn)</label></div>
+      </div>
+      <div class="opt"><input type="checkbox" id="optFormal" checked /><label for="optFormal">Trình bày theo thể thức văn bản Thông báo (tên cơ quan, số ký hiệu, tiêu đề, nơi nhận, chữ ký)</label></div>
+    </div>
+    <div class="dlg-f">
+      <button class="btn" id="doPrint">In</button>
+      <button class="btn" id="doDocx">Tải Word (.docx)</button>
+      <button class="btn pri" id="doPdf">Tải PDF</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="js/view.js?v=1"></script>
+</body>
+</html>

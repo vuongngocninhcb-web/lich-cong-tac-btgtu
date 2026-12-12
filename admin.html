@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#a3141c" />
+<meta name="robots" content="noindex" />
+<title>Nhập lịch công tác - Ban Tuyên giáo Tỉnh uỷ Cao Bằng</title>
+<link rel="stylesheet" href="app.css?v=1" />
+<link rel="stylesheet" href="admin.css?v=1" />
+</head>
+<body>
+  <header class="mast">
+    <div class="org">Tỉnh uỷ Cao Bằng · Ban Tuyên giáo Tỉnh uỷ</div>
+    <h1>NHẬP LỊCH CÔNG TÁC LÃNH ĐẠO BAN</h1>
+    <div class="live"><span class="dot" id="liveDot"></span><span id="liveText">Đang kết nối…</span></div>
+    <a class="mast-login" href="index.html">Xem lịch</a>
+  </header>
+  <div id="demoBanner"></div>
+
+  <!-- Đăng nhập -->
+  <section id="loginView" class="wrap hide">
+    <div class="card login">
+      <h2>Đăng nhập</h2>
+      <p class="muted">Dành cho Quản trị, Lãnh đạo Ban, Lãnh đạo Văn phòng được cấp tài khoản.</p>
+      <div id="loginMsg"></div>
+      <form id="loginForm">
+        <div class="fld"><label for="lgEmail">Email</label><input type="email" id="lgEmail" autocomplete="username" required /></div>
+        <div class="fld"><label for="lgPw">Mật khẩu</label><input type="password" id="lgPw" autocomplete="current-password" required /></div>
+        <button class="btn pri wide" type="submit" id="lgBtn">Đăng nhập</button>
+      </form>
+      <button class="btn ghost wide" id="forgotBtn" type="button">Quên mật khẩu</button>
+      <div id="demoHint"></div>
+    </div>
+  </section>
+
+  <!-- Nhập liệu -->
+  <section id="editorView" class="hide">
+    <div class="userbar">
+      <div><span id="whoName"></span> <span class="role" id="whoRole"></span></div>
+      <div class="ub-act">
+        <button class="btn sm ghost" id="pwBtn">Đổi mật khẩu</button>
+        <button class="btn sm" id="logoutBtn">Đăng xuất</button>
+      </div>
+    </div>
+
+    <div class="bar sticky">
+      <div class="weeknav">
+        <button class="ico" id="prevW" title="Tuần trước" aria-label="Tuần trước">‹</button>
+        <select id="weekSel" aria-label="Chọn tuần"></select>
+        <button class="ico" id="nextW" title="Tuần sau" aria-label="Tuần sau">›</button>
+      </div>
+      <div class="wk2">
+        <select id="yearSel" aria-label="Chọn năm"></select>
+        <button class="btn pri" id="thisW">Tuần này</button>
+      </div>
+      <div class="chips" id="personChips"></div>
+    </div>
+
+    <main class="wrap">
+      <div class="weekhead">
+        <div class="t" id="weekTitle">&nbsp;</div>
+        <div class="u" id="weekUpd"></div>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="copyPrevBtn">Sao chép từ tuần trước</button>
+        <button class="btn" id="importBtn">Nhập từ file Word</button>
+        <button class="btn danger" id="clearBtn">Xoá trắng tuần</button>
+        <span class="sep"></span>
+        <button class="btn ghost" data-panel="pPersons" data-need="manage">Danh mục lãnh đạo</button>
+        <button class="btn ghost" data-panel="pDoc" data-need="manage">Thông tin văn bản xuất</button>
+        <button class="btn ghost" data-panel="pAcc" data-need="admin">Tài khoản</button>
+        <button class="btn ghost" data-panel="pStats" data-need="manage">Lượt xem</button>
+        <input type="file" id="importFile" accept=".docx" hidden />
+      </div>
+
+      <!-- Danh mục -->
+      <div class="card panel hide" id="pPersons">
+        <h3>Danh mục Lãnh đạo Ban và nhóm CBCC</h3>
+        <p class="muted">Thứ tự trong danh mục là thứ tự cột trên lịch. Họ tên ghi dạng "Đ/c Nguyễn Văn A". Thay đổi áp dụng cho mọi tuần.</p>
+        <div id="personsForm"></div>
+        <div class="row-act">
+          <button class="btn" id="addPersonBtn">+ Thêm người</button>
+          <button class="btn pri" id="savePersonsBtn">Lưu danh mục</button>
+        </div>
+      </div>
+
+      <!-- Thông tin văn bản -->
+      <div class="card panel hide" id="pDoc">
+        <h3>Thông tin trình bày văn bản khi xuất Word, PDF</h3>
+        <p class="muted">Áp dụng khi chọn "Trình bày theo thể thức văn bản Thông báo".</p>
+        <div class="grid2" id="docForm"></div>
+        <div class="row-act"><button class="btn pri" id="saveDocBtn">Lưu thông tin</button></div>
+      </div>
+
+      <!-- Tài khoản -->
+      <div class="card panel hide" id="pAcc">
+        <h3>Tài khoản đăng nhập</h3>
+        <p class="muted">Quản trị: toàn quyền. Lãnh đạo Văn phòng: nhập lịch của tất cả, sửa danh mục. Lãnh đạo Ban: nhập lịch của chính mình.</p>
+        <div id="accList"></div>
+        <h4>Thêm tài khoản</h4>
+        <div class="grid2">
+          <div class="fld"><label>Họ và tên</label><input id="naName" /></div>
+          <div class="fld"><label>Chức vụ</label><input id="naPos" /></div>
+          <div class="fld"><label>Email đăng nhập</label><input id="naEmail" type="email" /></div>
+          <div class="fld"><label>Mật khẩu (tối thiểu 6 ký tự)</label><input id="naPw" type="text" autocomplete="new-password" /></div>
+          <div class="fld"><label>Vai trò</label><select id="naRole"><option value="vanphong">Lãnh đạo Văn phòng</option><option value="lanhdao">Lãnh đạo Ban</option><option value="admin">Quản trị</option></select></div>
+          <div class="fld"><label>Gắn với lãnh đạo (vai trò Lãnh đạo Ban)</label><select id="naLeader"></select></div>
+        </div>
+        <div class="row-act"><button class="btn pri" id="addAccBtn">+ Thêm tài khoản</button></div>
+      </div>
+
+      <!-- Thống kê -->
+      <div class="card panel hide" id="pStats">
+        <h3>Lượt xem trang lịch công tác</h3>
+        <div id="statsBox">Đang tải…</div>
+      </div>
+
+      <div class="card note-ed" id="noteEd">
+        <label for="noteTa"><b>Thông báo chung của tuần</b> <span class="muted">(hiển thị phía trên lịch, in ở mục Ghi chú khi xuất file)</span></label>
+        <textarea id="noteTa" rows="2" placeholder="Để trống nếu không có"></textarea>
+      </div>
+
+      <div id="editor"></div>
+    </main>
+
+    <div class="savebar" id="saveBar">
+      <span id="dirtyText" class="muted">Không có thay đổi</span>
+      <div>
+        <button class="btn" id="discardBtn" disabled>Huỷ thay đổi</button>
+        <button class="btn pri" id="saveBtn" disabled>Lưu lịch tuần</button>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="js/admin.js?v=1"></script>
+</body>
+</html>
