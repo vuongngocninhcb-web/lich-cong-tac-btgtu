@@ -12,8 +12,8 @@
 //  accounts/{uid}       { email, displayName, position, role, leaderId, disabled }
 //  stats/viewCounter    { totalViews, uniqueVisitors }
 // ============================================================================
-import { firebaseConfig, IS_DEMO, USE_GAS, GAS_URL } from "./config.js?v=5";
-import { mergeConfig, cellKey, cellDocId, weekInfo, getWeekId } from "./common.js?v=5";
+import { firebaseConfig, IS_DEMO, USE_GAS, GAS_URL } from "./config.js?v=6";
+import { mergeConfig, cellKey, cellDocId, weekInfo, getWeekId } from "./common.js?v=6";
 
 const FB = "https://www.gstatic.com/firebasejs/10.13.0/";
 

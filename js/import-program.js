@@ -10,7 +10,7 @@
 // sự kiện trong buổi nào được ghi "Làm việc tại cơ quan" (Thứ Hai đến Thứ Sáu)
 // hoặc "Nghỉ" (Thứ Bảy, Chủ Nhật).
 // ============================================================================
-import { loadScript, fromDateStr, toDateStr, getMonday, pad2 } from "./common.js?v=5";
+import { loadScript, fromDateStr, toDateStr, getMonday, pad2 } from "./common.js?v=6";
 
 const PDFJS_URL = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs";
 const PDFJS_WORKER = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";

@@ -10,7 +10,7 @@
 // nhập liệu; giá trị DEFAULT_CONFIG dưới đây chỉ dùng khởi tạo lần đầu.
 // ============================================================================
 
-export const GAS_URL = "";
+export const GAS_URL = "https://script.google.com/macros/s/AKfycbwF0XKYncxxAicS88vt8LM4msD1gX_-1Ov-HWMVpZ16hbYJ1Ljbd9fRNHmbQQvaAtCZNQ/exec";
 
 export const firebaseConfig = {
   apiKey: "DIEN_API_KEY",

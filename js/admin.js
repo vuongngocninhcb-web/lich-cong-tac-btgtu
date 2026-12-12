@@ -2,15 +2,15 @@
 // admin.js — Trang nhập lịch công tác (đăng nhập, phân quyền)
 // Vai trò: admin (Quản trị), vanphong (Lãnh đạo Văn phòng), lanhdao (Lãnh đạo Ban)
 // ============================================================================
-import { IS_DEMO } from "./config.js?v=5";
-import { store } from "./store.js?v=5";
+import { IS_DEMO } from "./config.js?v=6";
+import { store } from "./store.js?v=6";
 import {
   SESSIONS, ROLES, weekInfo, getWeekId, shiftWeek, weeksOfYear, todayStr, escapeHtml,
   personLabel, personSub, mergeConfig, timeHM, toast, cellKey, fromDateStr,
-} from "./common.js?v=5";
-import { parseDocx } from "./import-docx.js?v=5";
-import { parseProgramFile, programToCells, normName, DEFAULT_TEXT, WEEKEND_TEXT } from "./import-program.js?v=5";
-import { extractText, parseInvite, inviteText, fmtTime } from "./import-invite.js?v=5";
+} from "./common.js?v=6";
+import { parseDocx } from "./import-docx.js?v=6";
+import { parseProgramFile, programToCells, normName, DEFAULT_TEXT, WEEKEND_TEXT } from "./import-program.js?v=6";
+import { extractText, parseInvite, inviteText, fmtTime } from "./import-invite.js?v=6";
 
 const $ = (id) => document.getElementById(id);
 const st = {

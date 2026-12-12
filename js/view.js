@@ -1,13 +1,13 @@
 // ============================================================================
 // view.js — Trang xem lịch công tác (công khai)
 // ============================================================================
-import { IS_DEMO } from "./config.js?v=5";
-import { store } from "./store.js?v=5";
+import { IS_DEMO } from "./config.js?v=6";
+import { store } from "./store.js?v=6";
 import {
   SESSIONS, weekInfo, getWeekId, shiftWeek, weeksOfYear, todayStr, escapeHtml,
   sessionHtml, personLabel, personSub, mergeConfig, timeHM, toast,
-} from "./common.js?v=5";
-import { buildModel, exportPdf, exportDocx, printDoc } from "./export.js?v=5";
+} from "./common.js?v=6";
+import { buildModel, exportPdf, exportDocx, printDoc } from "./export.js?v=6";
 
 const $ = (id) => document.getElementById(id);
 const isMobile = () => window.matchMedia("(max-width:760px)").matches;
