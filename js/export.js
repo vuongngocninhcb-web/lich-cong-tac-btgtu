@@ -4,7 +4,7 @@
 // Trung ương Đảng: Times New Roman; A4; lề trên 20mm, dưới 20mm, trái 30mm,
 // phải 15mm; số trang giữa, cỡ 14, cách mép trên 10mm, không hiện ở trang đầu.
 // ============================================================================
-import { SESSIONS, splitLines, escapeHtml, personLabel, personSub, loadScript } from "./common.js?v=8";
+import { SESSIONS, splitLines, escapeHtml, personLabel, personSub, loadScript } from "./common.js?v=9";
 
 const JSZIP_URL = "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js";
 const H2P_URL = "https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js";

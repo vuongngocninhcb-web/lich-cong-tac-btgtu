@@ -80,3 +80,9 @@ input:focus,textarea:focus,select:focus{outline:2px solid rgba(163,20,28,.25);bo
 .evprev{white-space:pre-wrap;font-family:inherit;font-size:14px;background:#fafafb;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:0}
 .evraw{white-space:pre-wrap;font-size:12px;max-height:220px;overflow:auto;background:#fafafb;padding:8px;border-radius:8px}
 .fld.warn input,.fld.warn textarea{border-color:#e6c65c;background:#fffbea}
+
+.imptbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.imptbl th,.imptbl td{border-bottom:1px solid var(--line);padding:6px 6px;text-align:left;vertical-align:top}
+.imptbl th{background:#fafafb;font-weight:600}
+.imptbl td:first-child{overflow-wrap:anywhere}
+.imptbl .bad{color:var(--err)}.imptbl .good{color:var(--ok);font-weight:600}

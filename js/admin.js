@@ -2,15 +2,15 @@
 // admin.js — Trang nhập lịch công tác (đăng nhập, phân quyền)
 // Vai trò: admin (Quản trị), vanphong (Lãnh đạo Văn phòng), lanhdao (Lãnh đạo Ban)
 // ============================================================================
-import { IS_DEMO } from "./config.js?v=8";
-import { store } from "./store.js?v=8";
+import { IS_DEMO } from "./config.js?v=9";
+import { store } from "./store.js?v=9";
 import {
   SESSIONS, ROLES, weekInfo, getWeekId, shiftWeek, weeksOfYear, todayStr, escapeHtml,
   personLabel, personSub, mergeConfig, timeHM, toast, cellKey, fromDateStr,
-} from "./common.js?v=8";
-import { parseDocx } from "./import-docx.js?v=8";
-import { parseProgramFile, programToCells, normName, DEFAULT_TEXT, WEEKEND_TEXT } from "./import-program.js?v=8";
-import { extractText, parseInvite, inviteText, fmtTime } from "./import-invite.js?v=8";
+} from "./common.js?v=9";
+import { parseDocx } from "./import-docx.js?v=9";
+import { parseProgramFile, programToCells, normName, DEFAULT_TEXT, WEEKEND_TEXT } from "./import-program.js?v=9";
+import { extractText, parseInvite, inviteText, fmtTime } from "./import-invite.js?v=9";
 
 const $ = (id) => document.getElementById(id);
 const st = {
@@ -367,9 +367,11 @@ async function gotoWeekOf(monday) {
   return true;
 }
 $("importFile").onchange = async (e) => {
-  const f = e.target.files[0];
+  const files = [...e.target.files];
   e.target.value = "";
-  if (!f) return;
+  if (!files.length) return;
+  if (files.length > 1) return batchImport(files);
+  const f = files[0];
   const btn = $("importBtn"), label = btn.textContent;
   btn.disabled = true;
   btn.textContent = "Đang đọc file…";
@@ -389,9 +391,101 @@ $("importFile").onchange = async (e) => {
   }
 };
 
+// ---- Nạp hàng loạt: nhiều file, mỗi file một tuần, lưu thẳng vào tuần tương ứng ----
+let batchItems = null;
+async function batchImport(files) {
+  if (dirtyCount()) return toast("Đề nghị Lưu hoặc Huỷ các thay đổi đang nhập trước khi nạp hàng loạt.", "error", 5000);
+  const btn = $("importBtn"), label = btn.textContent;
+  btn.disabled = true;
+  const items = [];
+  try {
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      btn.textContent = `Đang đọc file ${i + 1}/${files.length}…`;
+      try {
+        const prog = await parseProgramFile(f);
+        if (!prog) throw new Error("không đúng mẫu Chương trình công tác (THỜI GIAN | BUỔI SÁNG | BUỔI CHIỀU)");
+        const wid = getWeekId(fromDateStr(prog.monday));
+        const res = programToCells(prog, st.config.persons, weekInfo(wid).days);
+        items.push({ file: f.name, prog, wid, events: res.events, ok: true });
+      } catch (err) {
+        items.push({ file: f.name, ok: false, error: err.message });
+      }
+    }
+  } finally {
+    btn.disabled = false;
+    btn.textContent = label;
+  }
+  // Nhiều file cùng một tuần: dùng file chọn sau cùng
+  const seen = new Map();
+  items.forEach((it, i) => { if (it.ok) { if (seen.has(it.wid)) items[seen.get(it.wid)].dup = true; seen.set(it.wid, i); } });
+  items.sort((x, y) => (x.wid || "z").localeCompare(y.wid || "z"));
+  batchItems = items;
+  const okN = items.filter((x) => x.ok && !x.dup).length;
+  const noName = st.config.persons.filter((p) => p.kind !== "group" && !p.name).length;
+  $("impTitle").textContent = "Nạp lịch hàng loạt từ nhiều file";
+  $("impBody").innerHTML = `
+    <div>Đã đọc ${files.length} file; nạp được <b>${okN}</b> tuần.</div>
+    <table class="imptbl"><thead><tr><th>File</th><th>Tuần</th><th>Sự kiện</th><th>Trạng thái</th></tr></thead><tbody>
+    ${items.map((it, i) => `<tr data-i="${i}"><td>${escapeHtml(it.file)}</td><td>${it.ok ? escapeHtml(weekInfo(it.wid).shortText) : "-"}</td><td>${it.ok ? it.events : "-"}</td><td class="stt">${!it.ok ? `<span class="bad">Lỗi: ${escapeHtml(it.error)}</span>` : it.dup ? '<span class="muted">Trùng tuần, bỏ qua</span>' : "Sẵn sàng"}</td></tr>`).join("")}
+    </tbody></table>
+    ${noName ? `<div class="banner error">Có ${noName} lãnh đạo chưa nhập họ tên trong "Danh mục lãnh đạo" nên chưa khớp được sự kiện.</div>` : ""}
+    <div class="muted">Lịch của các tuần trên (các cột được phép nhập) sẽ được thay bằng nội dung trong file và lưu ngay.</div>`;
+  $("impFill").classList.add("hide");
+  $("impSave").textContent = `Nạp và lưu ${okN} tuần`;
+  $("impSave").disabled = !okN;
+  $("impDlg").showModal();
+}
+async function runBatch() {
+  const items = batchItems;
+  $("impSave").disabled = true;
+  let done = 0, fail = 0;
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    if (!it.ok || it.dup) continue;
+    const cell = $("impBody").querySelector(`tr[data-i="${i}"] .stt`);
+    cell.textContent = "Đang lưu…";
+    try {
+      const wi = weekInfo(it.wid);
+      const res = programToCells(it.prog, st.config.persons, wi.days);
+      const existing = await store.getWeekOnce(it.wid);
+      const changes = [];
+      editablePersons().forEach((p) => wi.days.forEach((d) => SESSIONS.forEach((s) => {
+        const k = cellKey(d.date, s.key, p.id);
+        const next = res.cells[k] || "";
+        if ((existing[k]?.text || "") !== next) changes.push({ date: d.date, session: s.key, personId: p.id, text: next, existed: !!existing[k] });
+      })));
+      const merged = { ...Object.fromEntries(Object.entries(existing).map(([k, v]) => [k, v.text])) };
+      changes.forEach((c) => { merged[cellKey(c.date, c.session, c.personId)] = c.text; });
+      const filled = Object.values(merged).filter((t) => String(t || "").trim()).length;
+      await store.saveWeek(it.wid, changes, { filled }, st.acc);
+      cell.innerHTML = `<span class="good">Đã lưu (${changes.length} ô thay đổi)</span>`;
+      done++;
+    } catch (err) {
+      console.error(err);
+      cell.innerHTML = `<span class="bad">Lỗi: ${escapeHtml(err.message)}</span>`;
+      fail++;
+    }
+  }
+  $("impSave").textContent = "Xong";
+  batchItems = null;
+  toast(`Đã nạp ${done} tuần${fail ? `, ${fail} tuần lỗi` : ""}.`, fail ? "error" : "ok", 6000);
+  $("impSave").disabled = false;
+  $("impSave").onclick = () => { $("impDlg").close(); resetImpDlg(); };
+}
+function resetImpDlg() {
+  $("impTitle").textContent = "Nạp lịch từ Chương trình công tác cơ quan";
+  $("impFill").classList.remove("hide");
+  $("impSave").textContent = "Điền và lưu ngay";
+  $("impSave").disabled = false;
+  $("impSave").onclick = () => (batchItems ? runBatch() : applyProgram(true));
+  batchItems = null;
+}
+
 // ---- Dạng "Chương trình công tác cơ quan" (THỜI GIAN | BUỔI SÁNG | BUỔI CHIỀU) ----
 let pendingProg = null;
 async function previewProgram(prog, fileName) {
+  resetImpDlg();
   if (!(await gotoWeekOf(prog.monday))) return;
   pendingProg = prog;
   const wi = weekInfo(st.weekId);
@@ -433,8 +527,8 @@ function applyProgram(save) {
   else toast("Đã điền lịch từ file. Kiểm tra lại rồi bấm Lưu lịch tuần.", "ok", 6000);
 }
 $("impFill").onclick = () => applyProgram(false);
-$("impSave").onclick = () => applyProgram(true);
-$("impDlg").addEventListener("click", (e) => { if (e.target.matches("[data-close]") || e.target === $("impDlg")) { $("impDlg").close(); pendingProg = null; } });
+$("impSave").onclick = () => (batchItems ? runBatch() : applyProgram(true));
+$("impDlg").addEventListener("click", (e) => { if (e.target.matches("[data-close]") || e.target === $("impDlg")) { $("impDlg").close(); pendingProg = null; resetImpDlg(); } });
 
 // ---- Dạng bảng theo cột lãnh đạo (Thời gian | Lãnh đạo 1 | Lãnh đạo 2 | ...) ----
 async function importPersonColumns(f) {

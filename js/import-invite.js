@@ -5,8 +5,8 @@
 // Nhận diện theo cách viết thông dụng của văn bản hành chính; kết quả luôn
 // hiển thị để người nhập sửa trước khi lưu.
 // ============================================================================
-import { loadScript, pad2 } from "./common.js?v=8";
-import { getPdfjs, readPdf, toLines } from "./import-program.js?v=8";
+import { loadScript, pad2 } from "./common.js?v=9";
+import { getPdfjs, readPdf, toLines } from "./import-program.js?v=9";
 
 const JSZIP_URL = "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js";
 const TESS_URL = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";

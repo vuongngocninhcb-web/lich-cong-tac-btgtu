@@ -1,13 +1,13 @@
 // ============================================================================
 // view.js — Trang xem lịch công tác (công khai)
 // ============================================================================
-import { IS_DEMO } from "./config.js?v=8";
-import { store } from "./store.js?v=8";
+import { IS_DEMO } from "./config.js?v=9";
+import { store } from "./store.js?v=9";
 import {
   SESSIONS, weekInfo, getWeekId, shiftWeek, weeksOfYear, todayStr, escapeHtml,
   sessionHtml, personLabel, personSub, mergeConfig, timeHM, toast, effectiveCells,
-} from "./common.js?v=8";
-import { buildModel, exportPdf, exportDocx, printDoc } from "./export.js?v=8";
+} from "./common.js?v=9";
+import { buildModel, exportPdf, exportDocx, printDoc } from "./export.js?v=9";
 
 const $ = (id) => document.getElementById(id);
 const isMobile = () => window.matchMedia("(max-width:760px)").matches;
@@ -18,6 +18,7 @@ const st = {
   view: localStorage.getItem("lctView") || (isMobile() ? "cards" : "table"),
   config: mergeConfig(null),
   full: false,
+  showGroup: false,
   data: null,
   prevCells: null,
   yearIndex: new Map(),
@@ -75,9 +76,15 @@ function subscribeYear(year) {
   });
 }
 
+// ---- Danh sách người được hiển thị (mặc định ẩn nhóm CBCC) ----
+const visiblePersons = () => st.config.persons.filter((p) => p.kind !== "group" || st.showGroup);
+function shownPersons() {
+  return st.person === "all" ? visiblePersons() : st.config.persons.filter((p) => p.id === st.person);
+}
+
 // ---- Bộ lọc cá nhân ----
 function renderChips() {
-  const items = [{ id: "all", label: "Tất cả" }, ...st.config.persons.map((p) => ({ id: p.id, label: personLabel(p) }))];
+  const items = [{ id: "all", label: "Tất cả" }, ...visiblePersons().map((p) => ({ id: p.id, label: personLabel(p) }))];
   if (!items.some((i) => i.id === st.person)) st.person = "all";
   $("personChips").innerHTML = items
     .map((i) => `<button class="chip ${i.id === st.person ? "on" : ""}" data-p="${i.id}" role="tab">${escapeHtml(i.label)}</button>`)
@@ -107,6 +114,11 @@ $("viewSeg").addEventListener("click", (e) => {
 });
 
 // ---- Bản đầy đủ (buổi không có lịch ghi "Làm việc tại cơ quan", "Nghỉ") ----
+$("groupChk").addEventListener("change", (e) => {
+  st.showGroup = e.target.checked;
+  renderChips();
+  render();
+});
 $("fullChk").addEventListener("change", (e) => {
   st.full = e.target.checked;
   render();
@@ -128,7 +140,7 @@ function render() {
   if (!st.data) return;
   const wi = weekInfo(st.weekId);
   const today = todayStr();
-  const persons = st.person === "all" ? st.config.persons : st.config.persons.filter((p) => p.id === st.person);
+  const persons = shownPersons();
   const single = persons.length === 1 && st.person !== "all";
   eff = effectiveCells(st.data.cells, st.config.persons, wi.days, st.full);
   let html = "";
@@ -266,7 +278,7 @@ $("yearSel").onchange = (e) => {
 // ---- Xuất file ----
 const dlg = $("exportDlg");
 function currentModel() {
-  const persons = st.person === "all" ? st.config.persons : st.config.persons.filter((p) => p.id === st.person);
+  const persons = shownPersons();
   const wi = weekInfo(st.weekId);
   const cells = effectiveCells(st.data?.cells || {}, st.config.persons, wi.days, $("optFull").checked);
   return buildModel({ config: st.config, wi, cells, persons, meta: st.data?.meta });
@@ -280,7 +292,7 @@ $("exportBtn").onclick = () => {
   (orient === "landscape" ? $("oL") : $("oP")).checked = true;
   $("optFull").checked = st.full;
   const p = st.config.persons.find((x) => x.id === st.person);
-  $("exportScope").textContent = `Phạm vi: ${weekInfo(st.weekId).rangeText}; ${p ? personLabel(p) : "tất cả Lãnh đạo Ban và CBCC"}.`;
+  $("exportScope").textContent = `Phạm vi: ${weekInfo(st.weekId).rangeText}; ${p ? personLabel(p) : st.showGroup ? "Lãnh đạo Ban và CBCC thuộc Ban" : "Lãnh đạo Ban (không kèm CBCC; tích \"Hiện CBCC\" để kèm)"}.`;
   dlg.showModal();
 };
 dlg.addEventListener("click", (e) => { if (e.target.matches("[data-close]") || e.target === dlg) dlg.close(); });
