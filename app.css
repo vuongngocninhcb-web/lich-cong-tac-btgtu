@@ -72,15 +72,18 @@ select{border:1px solid var(--line);border-radius:8px;padding:7px 8px;background
 .muted{color:var(--mute)}
 .ln+.ln{margin-top:3px}
 .ln.sub{font-size:.88em;color:var(--ink2);margin-top:1px}
+.ln .tm{color:#1546a0;font-weight:700}
+.ln.place{color:#000;font-weight:700;font-style:italic;font-size:.92em;margin-top:1px}
+.ln.place+.ln:not(.sub):not(.place){margin-top:7px}
 .ln.sub+.ln:not(.sub){margin-top:7px}
 
 /* Dạng bảng */
 .tbl-wrap{overflow:auto;border:1px solid var(--line);border-radius:var(--r);background:#fff;max-height:calc(100vh - 150px)}
-table.sched{border-collapse:separate;border-spacing:0;width:100%;min-width:760px;font-size:14px}
+table.sched{border-collapse:separate;border-spacing:0;width:100%;min-width:760px;font-size:14px;table-layout:fixed}
 table.sched th,table.sched td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:8px 10px;vertical-align:top;text-align:left}
 table.sched thead th{position:sticky;top:0;background:#fafafb;z-index:2;text-align:center;vertical-align:middle;font-weight:600}
 table.sched thead th .s{display:block;font-weight:400;font-size:12px;color:var(--ink2)}
-table.sched .dc{position:sticky;left:0;background:#fafafb;z-index:1;width:108px;min-width:96px;text-align:center;font-weight:600}
+table.sched .dc{position:sticky;left:0;background:#fafafb;z-index:1;width:110px;text-align:center;font-weight:600}
 table.sched thead .dc{z-index:3}
 table.sched .dc .d{display:block;font-weight:400;font-size:12.5px;color:var(--ink2)}
 table.sched tr.today td{background:var(--today)}
@@ -111,7 +114,7 @@ table.sched tr.today .dc{background:#ffefc2}
 .phead{background:#fff;border:1px solid var(--line);border-left:4px solid var(--red);border-radius:var(--r);padding:10px 14px;margin-bottom:12px}
 .phead .pn{font-size:16px}
 table.sched.single{min-width:0}
-table.sched.single th:not(.dc){width:45%}
+table.sched.single{table-layout:fixed}
 
 /* Hiệu ứng ô vừa cập nhật */
 .flash{animation:flash 2.4s ease-out}

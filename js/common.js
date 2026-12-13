@@ -2,7 +2,7 @@
 // common.js — Hàm dùng chung: ngày, tuần (ISO 8601, tuần bắt đầu Thứ Hai),
 // định dạng nội dung, danh mục.
 // ============================================================================
-import { DEFAULT_CONFIG } from "./config.js?v=9";
+import { DEFAULT_CONFIG } from "./config.js?v=10";
 
 export const WEEKDAYS = ["Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ Nhật"];
 export const SESSIONS = [
@@ -116,7 +116,14 @@ export function splitLines(text) {
 }
 export function sessionHtml(text) {
   return splitLines(text)
-    .map((l) => `<div class="ln${!l.label && /^(Chủ trì|Địa điểm|Thành phần)\s*:/.test(l.text) ? " sub" : ""}">${l.label ? `<b>${l.label}</b> ` : ""}${escapeHtml(l.text)}</div>`)
+    .map((l) => {
+      if (!l.label && /^Địa điểm\s*:/.test(l.text)) return `<div class="ln place">${escapeHtml(l.text)}</div>`;
+      const sub = !l.label && /^(Chủ trì|Thành phần)\s*:/.test(l.text);
+      // Thời gian ở đầu dòng (VD 08h00-12h00, 14h00, 7 giờ 30) in đậm màu xanh
+      const m = !sub && l.text.match(/^(\d{1,2}\s*(?:h|giờ|g)\s*\d{0,2}(?:\s*phút)?(?:\s*[-–]\s*\d{1,2}\s*(?:h|giờ|g)\s*\d{0,2}(?:\s*phút)?)?)(\s*:?)/i);
+      const body = m ? `<span class="tm">${escapeHtml(m[1])}</span>${escapeHtml(m[2] + l.text.slice(m[0].length))}` : escapeHtml(l.text);
+      return `<div class="ln${sub ? " sub" : ""}">${l.label ? `<b>${l.label}</b> ` : ""}${body}</div>`;
+    })
     .join("");
 }
 

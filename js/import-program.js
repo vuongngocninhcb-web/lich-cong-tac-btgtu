@@ -10,12 +10,12 @@
 // sự kiện trong buổi nào được ghi "Làm việc tại cơ quan" (Thứ Hai đến Thứ Sáu)
 // hoặc "Nghỉ" (Thứ Bảy, Chủ Nhật).
 // ============================================================================
-import { loadScript, fromDateStr, toDateStr, getMonday, pad2 } from "./common.js?v=9";
+import { loadScript, fromDateStr, toDateStr, getMonday, pad2 } from "./common.js?v=10";
 
 const PDFJS_URL = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs";
 const PDFJS_WORKER = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
 const JSZIP_URL = "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js";
-export { DEFAULT_TEXT, WEEKEND_TEXT } from "./common.js?v=9";
+export { DEFAULT_TEXT, WEEKEND_TEXT } from "./common.js?v=10";
 
 const NFC = (s) => String(s || "").normalize("NFC");
 const TIME_RE = /^\s*(\d{1,2}\s*[hg:]\s*\d{0,2}|cả ngày|cả buổi)/i;
