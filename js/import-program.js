@@ -170,7 +170,14 @@ export async function parseProgramPdf(file) {
   const hdrS = all.find((it) => /BUỔI\s*SÁNG/i.test(NFC(it.s)));
   const hdrC = all.find((it) => /BUỔI\s*CHIỀU/i.test(NFC(it.s)));
   if (!hdrS || !hdrC) throw new Error('Không thấy tiêu đề cột "BUỔI SÁNG", "BUỔI CHIỀU" trong file PDF.');
-  const mid = (hdrS.x + hdrS.w / 2 + hdrC.x + hdrC.w / 2) / 2;
+  // Ranh giới cột: các giờ bắt đầu sự kiện buổi sáng nằm sát mép trái cột sáng,
+  // buổi chiều nằm sát mép trái cột chiều. Tiêu đề căn giữa không đủ tin cậy vì
+  // cột chiều thường rộng hơn tiêu đề.
+  const timeItems = all.filter((it) => it.x > hdrS.x * 0.5 && TIME_RE.test(NFC(it.s)) && !(it.page === hdrS.page && it.y < hdrS.y + 6));
+  const tx = timeItems.map((it) => it.x).sort((a, b) => a - b);
+  const leftX = tx.length ? tx[0] : hdrS.x * 0.5;
+  const rightCand = tx.filter((x) => x > leftX + 40);
+  const mid = rightCand.length ? rightCand[0] - 6 : (hdrS.x + hdrS.w / 2 + hdrC.x + hdrC.w / 2) / 2;
 
   // Năm và ngày đầu tuần từ dòng "Tuần 47 (Từ ngày 16/11/2026 đến ngày 22/11/2026)"
   const headText = toLines(pages[0].items.filter((it) => it.y < hdrS.y + 2)).map((l) => l.t).join(" ");
