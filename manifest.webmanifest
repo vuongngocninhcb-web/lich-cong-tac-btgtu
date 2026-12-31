@@ -1,0 +1,33 @@
+{
+  "id": "./",
+  "name": "Lịch công tác Lãnh đạo Ban",
+  "short_name": "Lịch CT",
+  "description": "Lịch công tác Lãnh đạo Ban - Ban Tuyên giáo Tỉnh uỷ Cao Bằng",
+  "lang": "vi",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#a3141c",
+  "icons": [
+    {
+      "src": "android-chrome-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "android-chrome-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

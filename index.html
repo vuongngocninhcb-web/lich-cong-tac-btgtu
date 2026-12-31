@@ -10,6 +10,75 @@
 <title>Lịch công tác Lãnh đạo Ban Tuyên giáo Tỉnh uỷ Cao Bằng</title>
 <meta name="description" content="Lịch công tác của Lãnh đạo Ban Tuyên giáo Tỉnh uỷ Cao Bằng, cập nhật theo thời gian thực" />
 <link rel="stylesheet" href="app.css?v=10" />
+<!-- TGCB-PWA: cài thành app trên điện thoại, máy tính -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Lịch CT">
+<style id="tgcb-pwa-css">
+#tgcb-pwa-btn{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:2147483000;display:none;align-items:center;gap:6px;height:38px;padding:0 14px 0 10px;border:1px solid rgba(0,0,0,.12);border-radius:19px;background:#a3141c;color:#fff;font:600 14px/1 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer;opacity:.92}
+#tgcb-pwa-btn:hover{opacity:1}
+#tgcb-pwa-btn svg{width:18px;height:18px;fill:currentColor}
+#tgcb-pwa-dlg{border:0;border-radius:14px;padding:0;max-width:440px;width:calc(100% - 24px);color:#16161a;background:#fff;box-shadow:0 10px 40px rgba(0,0,0,.35);font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+#tgcb-pwa-dlg::backdrop{background:rgba(0,0,0,.45)}
+#tgcb-pwa-dlg .h{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid #e5e5ea}
+#tgcb-pwa-dlg .h b{font-size:17px}
+#tgcb-pwa-dlg .x{border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:#555;padding:4px 8px}
+#tgcb-pwa-dlg .b{padding:14px 16px}
+#tgcb-pwa-dlg ol{margin:8px 0 0;padding-left:22px}
+#tgcb-pwa-dlg li{margin:6px 0}
+#tgcb-pwa-dlg .go{display:block;width:100%;margin-top:12px;height:44px;border:0;border-radius:10px;background:#a3141c;color:#fff;font-weight:600;font-size:16px;font-family:inherit;cursor:pointer}
+#tgcb-pwa-dlg .f{display:flex;justify-content:space-between;gap:8px;padding:10px 16px 14px;color:#666;font-size:13px}
+#tgcb-pwa-dlg .f button{border:0;background:none;color:#a3141c;font-weight:600;font-size:13px;font-family:inherit;cursor:pointer;padding:0}
+@media print{#tgcb-pwa-btn,#tgcb-pwa-dlg{display:none!important}}
+</style>
+<script id="tgcb-pwa-js">
+(function(){
+  var KEY='tgcb-pwa-an-nut-lich-cong-tac-btgtu';
+  var standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+  if('serviceWorker' in navigator&&location.protocol==='https:'){
+    window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});
+  }
+  var deferred=null;
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;});
+  window.addEventListener('appinstalled',function(){try{localStorage.setItem(KEY,'1');}catch(_){};var b=document.getElementById('tgcb-pwa-btn');if(b)b.style.display='none';});
+  function ua(){var u=navigator.userAgent||'';if(/iPhone|iPad|iPod/i.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))return 'ios';if(/Android/i.test(u))return 'android';return 'pc';}
+  function steps(){
+    var k=ua();
+    if(k==='ios')return '<p><b>iPhone, iPad: mở trang này bằng Safari</b></p><ol><li>Bấm nút <b>Chia sẻ</b> (ô vuông có mũi tên lên). Máy dùng iOS 26 trở lên: bấm dấu ba chấm cạnh thanh địa chỉ rồi chọn Chia sẻ.</li><li>Chọn <b>Thêm vào MH chính</b> (kéo danh sách lên nếu chưa thấy).</li><li>Bấm <b>Thêm</b> ở góc trên bên phải. Biểu tượng "Lịch CT" hiện trên màn hình chính.</li></ol>';
+    if(k==='android')return '<p><b>Android: mở trang này bằng Chrome</b></p><ol><li>Bấm dấu ba chấm của Chrome (góc trên bên phải).</li><li>Chọn <b>Cài đặt ứng dụng</b> (có máy ghi là <b>Thêm vào màn hình chính</b>).</li><li>Bấm <b>Cài đặt</b>. Biểu tượng "Lịch CT" hiện trên màn hình chính.</li></ol>';
+    return '<p><b>Máy tính: mở trang này bằng Chrome hoặc Edge</b></p><ol><li>Bấm biểu tượng màn hình có mũi tên xuống ở cuối thanh địa chỉ.</li><li>Bấm <b>Cài đặt</b>. Ứng dụng mở trong cửa sổ riêng, có biểu tượng trên màn hình máy tính.</li></ol>';
+  }
+  function open(){
+    var d=document.getElementById('tgcb-pwa-dlg');
+    if(!d){
+      d=document.createElement('dialog');d.id='tgcb-pwa-dlg';
+      d.innerHTML='<div class="h"><b>Cài app "Lịch CT"</b><button class="x" type="button" aria-label="Đóng">×</button></div><div class="b"><p style="margin:0">Đưa ứng dụng lên màn hình chính, mở như một app, không cần tải từ App Store hay CH Play.</p><div class="s"></div><button class="go" type="button" style="display:none">Cài đặt ngay</button></div><div class="f"><span>App tự cập nhật bản mới khi mở.</span><button class="hide" type="button">Ẩn nút này</button></div>';
+      document.body.appendChild(d);
+      d.querySelector('.x').onclick=function(){d.close();};
+      d.addEventListener('click',function(e){if(e.target===d)d.close();});
+      d.querySelector('.hide').onclick=function(){try{localStorage.setItem(KEY,'1');}catch(_){};var b=document.getElementById('tgcb-pwa-btn');if(b)b.style.display='none';d.close();};
+      d.querySelector('.go').onclick=function(){if(!deferred)return;deferred.prompt();deferred.userChoice.then(function(){deferred=null;d.close();});};
+    }
+    d.querySelector('.s').innerHTML=steps();
+    d.querySelector('.go').style.display=deferred?'block':'none';
+    if(d.showModal)d.showModal();else d.setAttribute('open','');
+  }
+  window.tgcbCaiApp=open;
+  function init(){
+    if(standalone)return;
+    var hidden=false;try{hidden=localStorage.getItem(KEY)==='1';}catch(_){}
+    var b=document.createElement('button');b.id='tgcb-pwa-btn';b.type='button';b.title='Cài thành app trên điện thoại, máy tính';
+    b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3h2v9.2l3.3-3.3 1.4 1.4L12 16l-5.7-5.7 1.4-1.4L11 12.2zM5 18h14v2H5z"/></svg>Cài app';
+    b.onclick=open;document.body.appendChild(b);
+    if(!hidden)b.style.display='inline-flex';
+    if(location.hash==='#cai-dat')open();
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>
+<!-- /TGCB-PWA -->
 </head>
 <body>
   <header class="mast">
